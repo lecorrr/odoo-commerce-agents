@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check check-hub check-web test test-db test-odoo test-stack env \
-	build demo up keys status logs down onec
+.PHONY: help install format check check-hub check-web test test-db test-odoo test-stack \
+	test-browser env build demo up keys status logs down onec
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -28,6 +28,7 @@ help:
 	@echo "  check       every check of the hub and of the website; needs Docker for PostgreSQL"
 	@echo "  test-odoo   test the Odoo modules in a real Odoo"
 	@echo "  test-stack  test the running demo from a message to a parcel"
+	@echo "  test-browser  test the running demo in a browser: the chat, an order, an answer from Odoo"
 	@echo "  format      format, and repair what the linter can"
 
 install:
@@ -71,6 +72,10 @@ test-odoo:
 
 test-stack:
 	uv run pytest -m stack tests/stack
+
+test-browser:
+	cd web && { [ -n "$$CHROMIUM_PATH" ] || pnpm exec playwright install chromium; }
+	cd web && pnpm run test:browser
 
 env:
 	@scripts/env.sh
