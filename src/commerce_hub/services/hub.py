@@ -18,12 +18,15 @@ from commerce_hub.ports import (
     LanguageModel,
     Lemmatizer,
     Library,
+    MarketplaceShop,
+    ShopSystem,
     TeamNotifier,
 )
 from commerce_hub.services.assistant import Assistant
 from commerce_hub.services.desk import Desk, Now
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.intake import Intake
+from commerce_hub.services.marketplaces import Marketplaces, MarketplaceSync
 from commerce_hub.services.notices import Notices
 from commerce_hub.services.office_events import OfficeEvents
 from commerce_hub.services.orders import Orders
@@ -54,6 +57,8 @@ class Outside:
     courier: Courier | None = None
     inbox: Inbox | None = None
     callbacks: Callbacks | None = None
+    system: ShopSystem | None = None
+    marketplaces: tuple[MarketplaceShop, ...] = ()
     embedder: Embedder | None = None
 
 
@@ -92,6 +97,7 @@ def build_hub(
     )
     works = {
         **_conversation_works(database, desk, outside, rules, now),
+        **_system_works(database, outside),
         "notify": Work(Notices(outside.notifier).run, attempts=8),
     }
     routines = _routines(database, outside, rules)
@@ -155,11 +161,30 @@ def _conversation_works(
     return works
 
 
+def _system_works(database: Database, outside: Outside) -> dict[str, Work]:
+    works: dict[str, Work] = {}
+    if outside.system and outside.marketplaces:
+        marketplaces = Marketplaces(_syncs(database, outside, outside.system))
+        works["marketplace_order"] = Work(
+            marketplaces.bring_order,
+            attempts=_UNTIL_IT_IS_BACK,
+            title="записати в Odoo замовлення з маркетплейсу",
+            tell_each=True,
+        )
+        works["marketplace_action"] = Work(
+            marketplaces.act,
+            attempts=_UNTIL_IT_IS_BACK,
+            title="передати рішення про замовлення маркетплейсу",
+            tell_each=True,
+        )
+    return works
+
+
 def _routines(database: Database, outside: Outside, rules: Rules) -> dict[str, Routine]:
     indexing = Indexing(
         database, outside.office, outside.library, outside.lemmatizer, outside.embedder
     )
-    return {
+    routines = {
         "index_products": Routine(
             indexing.products, rules.index_every, title="оновлення товарів для помічника"
         ),
@@ -170,4 +195,24 @@ def _routines(database: Database, outside: Outside, rules: Rules) -> dict[str, R
             longest_pause=timedelta(minutes=1),
             title="оновлення статей для помічника",
         ),
+    }
+    if outside.system:
+        for name, sync in _syncs(database, outside, outside.system).items():
+            routines[f"orders_{name}"] = Routine(
+                sync.fetch_orders,
+                timedelta(minutes=1),
+                title=f"отримання замовлень з {name.capitalize()}",
+            )
+            routines[f"listings_{name}"] = Routine(
+                sync.push_listings,
+                timedelta(minutes=1),
+                title=f"ціни й залишки на {name.capitalize()}",
+            )
+    return routines
+
+
+def _syncs(database: Database, outside: Outside, system: ShopSystem) -> dict[str, MarketplaceSync]:
+    return {
+        shop.marketplace.value: MarketplaceSync(database, system, shop)
+        for shop in outside.marketplaces
     }

@@ -2,12 +2,16 @@
 
 import asyncio
 from collections.abc import Sequence
+from decimal import Decimal
 
 import pytest
 
 from commerce_hub.adapters.lemmas import UkrainianLemmatizer
 from commerce_hub.contracts import (
     Article,
+    Listing,
+    MarketplaceLine,
+    MarketplaceOrder,
     Page,
 )
 from commerce_hub.errors import Refused, Unavailable
@@ -19,6 +23,8 @@ from tests.house import House
 
 PRODUCTS = frozenset({"index_products"})
 ARTICLES = frozenset({"index_articles"})
+ORDERS = frozenset({"orders_prom"})
+LISTINGS = frozenset({"listings_prom"})
 
 
 async def run(house: House, kinds: frozenset[str]) -> None:
@@ -282,3 +288,136 @@ async def test_an_outage_never_stops_a_routine(house: House) -> None:
     assert ("index_products", "queued", 0) in {
         (job["kind"], job["state"], job["attempts"]) for job in await house.jobs()
     }
+
+
+# Marketplaces
+
+
+def order(number: str, **more: object) -> MarketplaceOrder:
+    values = {
+        "marketplace": "prom",
+        "id": number,
+        "lines": (MarketplaceLine(external_id="7", name="Намет", quantity=1, price=Decimal(4200)),),
+        "total": Decimal(4200),
+        **more,
+    }
+    return MarketplaceOrder.model_validate(values)
+
+
+async def test_an_order_is_brought_to_odoo_once(house: House) -> None:
+    house.marketplace.pages = [
+        Page(rows=(order("1"), order("2")), next_id="0", as_of="10:00"),
+        Page(rows=(order("0"),), as_of="10:01"),
+        Page(rows=(order("2"),), as_of="10:05"),  # the times overlap on purpose
+    ]
+    for _ in range(3):
+        await run(house, ORDERS)
+    await house.work()
+    assert [found.id for found in house.office.marketplace_orders] == ["1", "2", "0"]
+    assert house.notifier.notices == []
+    assert house.marketplace.asked == [(None, None), (None, "0"), ("10:00", None)]
+
+
+async def test_a_cancelled_order_is_cancelled_in_odoo(house: House) -> None:
+    house.marketplace.pages = [
+        Page(rows=(order("1"),)),
+        Page(rows=(order("1", cancelled=True),)),
+        Page(rows=(order("1", cancelled=True),)),
+    ]
+    for _ in range(3):
+        await run(house, ORDERS)
+    await house.work()
+    assert [found.id for found in house.office.marketplace_orders] == ["1"]
+    assert house.office.cancelled_orders == ["1"]
+
+
+async def test_an_order_that_was_sent_before_the_hub_came_stays_where_it_is(house: House) -> None:
+    house.marketplace.pages = [
+        Page(rows=(order("1", is_sent=True), order("2"), order("3", is_sent=True, cancelled=True)))
+    ]
+    await run(house, ORDERS)
+    await house.work()
+    assert [found.id for found in house.office.marketplace_orders] == ["2"]
+    assert house.office.cancelled_orders == ["3"]
+
+
+async def test_an_order_that_odoo_does_not_take_is_named_to_the_team(house: House) -> None:
+    house.marketplace.pages = [Page(rows=(order("1"), order("2")))]
+    house.office.trouble += [Refused("Odoo: 422 order.phone"), Refused("Odoo: 422 order.lines")]
+    await run(house, ORDERS)
+    await house.work()
+    told = {(d["marketplace"], d["id"], d["error"]) for _, _, d in house.notifier.notices}
+    assert told == {("prom", "1", "Odoo: 422 order.phone"), ("prom", "2", "Odoo: 422 order.lines")}
+
+
+async def test_an_order_that_cannot_be_read_is_told_once(house: House) -> None:
+    house.marketplace.pages = [Page(rows=(), unreadable={"5": "no lines"})] * 2
+    for _ in range(2):
+        await run(house, ORDERS)
+    await house.work()
+    ((kind, title, details),) = house.notifier.notices
+    assert (kind, details["why"]) == ("unreadable_order", "no lines")
+    assert "Замовлення 5 з Prom" in title
+
+
+async def test_an_order_that_needs_a_person_is_told_to_the_team(house: House) -> None:
+    house.office.orders_need_a_person = True
+    house.marketplace.pages = [
+        Page(rows=(order("1"), order("2", cancelled=True))),
+        Page(rows=(order("1", cancelled=True),)),
+    ]
+    for _ in range(2):
+        await run(house, ORDERS)
+    await house.work()
+    # The second one was cancelled before it came to Odoo, and that is nobody's trouble.
+    (kind, title, details), (then, late, _) = house.notifier.notices
+    assert (kind, title) == ("order_to_check", "Замовлення S00001 з Prom чекає на перевірку")
+    assert details == {"marketplace": "prom", "id": "1", "order": "S00001"}
+    assert (then, late) == (
+        "cancelled_too_late",
+        "Покупець скасував замовлення S00001 з Prom, а воно вже поїхало",
+    )
+
+
+async def test_what_a_person_decided_reaches_the_marketplace_in_order(house: House) -> None:
+    house.marketplace.trouble.append(Unavailable("Prom: 503"))
+    about = {"marketplace": "prom", "id": "1", "order": "S00001"}
+    await house.odoo("marketplace_accepted", **about)  # type: ignore[arg-type]
+    await house.odoo("marketplace_shipped", **about, tracking="2045")  # type: ignore[arg-type]
+    await house.odoo("marketplace_cancelled", **{**about, "id": "2"}, reason="no_stock")  # type: ignore[arg-type]
+    await house.work()
+    of_first = [call for call in house.marketplace.calls if call[1] == "1"]
+    assert of_first == [("accept", "1"), ("ship", "1", "2045")]
+    assert ("cancel", "2", "no_stock") in house.marketplace.calls
+
+
+async def test_prices_and_stock_go_out_and_problems_come_back(house: House) -> None:
+    house.office.listings = [
+        Listing(id=1, external_id="a", price=Decimal(100), quantity=3),
+        Listing(id=2, external_id="b", price=Decimal(200), quantity=0),
+    ]
+    house.marketplace.problems = {2: "price is too low"}
+    await run(house, LISTINGS)
+    assert [(o.listing.id, o.problem) for o in house.office.listing_outcomes] == [
+        (1, None),
+        (2, "price is too low"),
+    ]
+    await run(house, LISTINGS)
+    assert len(house.office.listing_outcomes) == 2
+
+
+@pytest.mark.parametrize(("refused", "comes_back_at_once"), [(499, True), (500, False)])
+async def test_a_full_batch_of_refused_prices_is_not_sent_in_a_loop(
+    house: House, refused: int, comes_back_at_once: bool
+) -> None:
+    house.office.listings = [
+        Listing(id=number, external_id=str(number), price=Decimal(100), quantity=3)
+        for number in range(500)
+    ]
+    house.marketplace.problems = dict.fromkeys(range(refused), "not found")
+    await run(house, LISTINGS)
+    async with house.database.transaction() as tx:
+        cursor = await tx.connection.execute(
+            "SELECT run_at <= now() AS due FROM jobs WHERE kind = 'listings_prom'"
+        )
+        assert await cursor.fetchone() == {"due": comes_back_at_once}

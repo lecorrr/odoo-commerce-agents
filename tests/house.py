@@ -12,7 +12,7 @@ from commerce_hub.services.office_events import Event
 from commerce_hub.store.database import Database
 from commerce_hub.store.signals import Signals
 from tests.clock import Clock
-from tests.fakes import FakeEmbedder, FakeNotifier, FakeOffice, FakeSender, Puppet
+from tests.fakes import FakeEmbedder, FakeMarketplace, FakeNotifier, FakeOffice, FakeSender, Puppet
 
 PROMPT = (files("commerce_hub") / "prompts" / "assistant.uk.md").read_text(encoding="utf-8")
 SHOP = Shop("Небокрай", "https://nebokrai.example")
@@ -27,16 +27,19 @@ class House:
         self.model = Puppet()
         self.sender = FakeSender()
         self.notifier = FakeNotifier()
+        self.marketplace = FakeMarketplace()
         self.outside = {
             "office": self.office,
             "library": self.office,
             "courier": self.office,
             "inbox": self.office,
+            "system": self.office,
             "model": self.model,
             "lemmatizer": lemmatizer,
             "embedder": FakeEmbedder(),
             "notifier": self.notifier,
             "senders": dict.fromkeys(Channel, self.sender),
+            "marketplaces": (self.marketplace,),
         }
         self.rules: dict[str, Any] = {"shop": SHOP, "prompt_source": PROMPT}
         self.hub = self.build()
