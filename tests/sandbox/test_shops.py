@@ -3,18 +3,32 @@
 import tomllib
 from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
+import httpx
 import pytest
 
+from commerce_hub.adapters.articles import ArticleFiles
+from commerce_hub.adapters.backoffice.keycrm import KeyCrm
+from commerce_hub.adapters.llm.scripted import ScriptedModel
 from commerce_hub.adapters.marketplaces.prom import Prom
 from commerce_hub.adapters.marketplaces.rozetka import Rozetka
+from commerce_hub.adapters.pace import Pace
 from commerce_hub.contracts import (
+    Branch,
     CancelReason,
+    City,
+    Conversation,
     Listing,
     MarketplaceOrder,
+    OrderLine,
+    Payment,
+    Proposal,
 )
-from commerce_hub.errors import Refused
-from tests.sandbox.conftest import SHOP_FILE, World
+from commerce_hub.errors import Refused, Unavailable
+from sandbox.app import create_sandbox
+from sandbox.shop import read_shop
+from tests.sandbox.conftest import ROOT, SHOP_FILE, URL, World
 
 BOTH = pytest.mark.parametrize("name", ["rozetka", "prom"])
 ITEMS = {"rozetka": "401200011", "prom": "K2-GRN"}  # the green tent for two
@@ -124,6 +138,124 @@ async def test_a_token_of_yesterday_is_renewed(world: World) -> None:
     await rozetka.check()
     world.house.clock.advance(hours=25)
     assert (await rozetka.orders(None, None)).rows == ()
+
+
+def keycrm(world: World) -> KeyCrm:
+    pace = Pace("KeyCRM", 20, clock=lambda: world.house.clock().timestamp())
+    return KeyCrm(
+        world.sandbox, f"{URL}/keycrm/v1", "keycrm-key", source_id=1, pipeline_id=2, pace=pace
+    )
+
+
+def proposal() -> Proposal:
+    return Proposal(
+        id=uuid4(),
+        conversation_id=uuid4(),
+        lines=(OrderLine(sku="TENT-K2-GRN", name="Намет", quantity=1, price=Decimal(4200)),),
+        first_name="Олена",
+        last_name="Коваленко",
+        phone="+380670000001",
+        city=City(ref="", name="Львів"),
+        branch=Branch(ref="", number="5", name="Відділення №5"),
+        payment=Payment.CASH_ON_DELIVERY,
+    )
+
+
+async def test_keycrm_gives_the_whole_catalogue_and_live_offers(world: World) -> None:
+    crm = keycrm(world)
+    cards = (await crm.changed_cards(None, None)).rows
+    assert len(cards) == len(read_shop(SHOP_FILE).variants)
+    green = next(card for card in cards if card.sku == "TENT-K2-GRN")
+    assert (green.name, green.attributes) == ("Намет «Карпати 2» (зелений)", {"Колір": "зелений"})
+    assert green.category == "Намети"
+    (offer,) = await crm.offers(["TENT-K2-GRN"])
+    assert (offer.price, offer.available) == (Decimal("4200.0"), 14)
+
+
+async def test_keycrm_takes_an_order_once_and_shows_it_to_its_customer(world: World) -> None:
+    crm, wanted = keycrm(world), proposal()
+    first, second = await crm.place_order(wanted), await crm.place_order(wanted)
+    assert first == second
+    status = await crm.order_status(first.number, "067 000 00 01")
+    assert status is not None
+    assert status.total == Decimal("4200.0")
+    assert await crm.order_status(first.number, "067 999 99 99") is None
+
+
+async def test_keycrm_gets_a_card_for_a_customer_who_wants_a_person(world: World) -> None:
+    await world.play("/chats/telegram/5001", text="Покличте людину, 0670000001")
+    chat: Conversation = await world.house.chat("5001")
+    await keycrm(world).ask_to_contact(chat, await world.house.messages("5001"))
+    (card,) = (await world.state())["keycrm"]["cards"]
+    assert "Покличте людину" in card["manager_comment"]
+
+
+async def test_a_shop_on_keycrm_from_a_question_to_an_order_and_a_call(world: World) -> None:
+    crm, house = keycrm(world), world.house
+    house.build(
+        model=ScriptedModel(), embedder=None, office=crm, library=ArticleFiles(ROOT / "knowledge"),
+        courier=None, inbox=None, callbacks=crm, system=None, marketplaces=(),
+    )  # fmt: skip
+    await house.everything_is_due()
+    while await house.hub.queue.run_next(frozenset({"index_products", "index_articles"})):
+        pass
+
+    async def says(text: str) -> str:
+        await world.play("/chats/telegram/5001", text=text)
+        await house.work()
+        answer: str = (await world.phone("telegram", "5001"))[-1]["text"]
+        return answer
+
+    assert "4 200 грн" in await says("Є двомісний намет?")
+    assert "3000 грн" in await says("Скільки коштує доставка?")
+    offer = await says(
+        "Беру TENT-K2-GRN. Олена Коваленко, 0670000001, Львів, відділення 5, при отриманні"
+    )
+    assert "Куди: Львів, відділення 5" in offer
+    line = (await world.phone("telegram", "5001"))[-1]
+    await world.play("/chats/telegram/5001/press", line=line["id"], **line["buttons"][0])
+    await house.work()
+    (order,) = (await world.state())["keycrm"]["orders"]
+    assert (order["buyer"]["full_name"], order["grand_total"]) == ("Олена Коваленко", 4200)
+    assert f"{order['id']} записано" in (await world.phone("telegram", "5001"))[-1]["text"]
+
+    assert "зателефонує" in await says("Покличте людину")
+    (card,) = (await world.state())["keycrm"]["cards"]
+    assert "Є двомісний намет?" in card["manager_comment"]
+
+
+async def test_only_what_the_shop_has_a_key_for_is_here(world: World) -> None:
+    """The page shows it, and an order placed there would never reach a shop without the key."""
+    nothing = create_sandbox(
+        world.settings.model_copy(
+            update={"rozetka_username": "", "prom_token": "", "keycrm_api_key": ""}
+        )
+    )
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(nothing), base_url=URL) as sandbox:
+        state = (await sandbox.get("/play/state")).json()
+        assert (state["items"], state["orders"], state["keycrm"]) == ({}, [], None)
+        bought = await sandbox.post("/play/orders/prom", json={"items": ["1"]})
+        assert (bought.status_code, bought.json()["detail"]) == (404, "the shop is not on prom")
+        for path in ("/prom/api/v1/orders/list", "/rozetka/orders/search", "/keycrm/v1/offers"):
+            assert (
+                await sandbox.get(path, headers={"Authorization": "Bearer "})
+            ).status_code == 404
+
+
+async def test_the_limit_of_keycrm_is_real_here(world: World) -> None:
+    answers = [
+        await world.sandbox.get(
+            f"{URL}/keycrm/v1/offers", headers={"Authorization": "Bearer keycrm-key"}
+        )
+        for _ in range(21)
+    ]
+    assert [a.status_code for a in answers] == [200] * 20 + [429]
+
+
+async def test_a_wrong_key_is_trouble_that_passes_once_it_is_put_right(world: World) -> None:
+    prom = Prom(world.sandbox, f"{URL}/prom/api/v1", "wrong", now=world.house.clock)
+    with pytest.raises(Unavailable, match="401"):
+        await prom.check()
 
 
 def test_the_file_of_the_shop_is_complete() -> None:

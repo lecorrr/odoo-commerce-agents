@@ -72,6 +72,7 @@ async def world(house: House) -> AsyncIterator[World]:
             rozetka_username="shop",
             rozetka_password="password",
             prom_token="prom-token",
+            keycrm_api_key="keycrm-key",
         )
 
         def start() -> FastAPI:

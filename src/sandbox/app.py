@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from sandbox import meta, novaposhta, play, prom, rozetka, telegram
+from sandbox import keycrm, meta, novaposhta, play, prom, rozetka, telegram
 from sandbox.chats import Chats, HubDoor, NotDeliveredError
 from sandbox.shop import read_shop
 
@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     rozetka_username: str = ""
     rozetka_password: str = ""
     prom_token: str = ""
+    keycrm_api_key: str = ""
 
 
 def utc_now() -> datetime:
@@ -86,6 +87,9 @@ def create_sandbox(
     if settings.prom_token:
         playing.prom = prom.Prom(shop, settings.prom_token, now=now, numbers=numbers)
         app.include_router(prom.routes(playing.prom))
+    if settings.keycrm_api_key:
+        playing.keycrm = keycrm.KeyCrm(shop, settings.keycrm_api_key, now=now)
+        app.include_router(keycrm.routes(playing.keycrm))
     app.include_router(play.chat_routes(playing))
     app.include_router(play.other_routes(playing))
 

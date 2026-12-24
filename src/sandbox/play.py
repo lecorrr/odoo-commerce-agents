@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from sandbox.chats import Chats
+from sandbox.keycrm import KeyCrm
 from sandbox.meta import Meta
 from sandbox.novaposhta import STATUSES, NovaPoshta
 from sandbox.places import Branch
@@ -54,6 +55,7 @@ class Play:
     # Only where the shop is
     rozetka: Rozetka | None = None
     prom: Prom | None = None
+    keycrm: KeyCrm | None = None
 
     @property
     def marketplaces(self) -> dict[str, Rozetka | Prom]:
@@ -100,6 +102,8 @@ class Play:
                 }
                 for name, shop in self.marketplaces.items()
             },
+            "keycrm": self.keycrm
+            and {"orders": self.keycrm.orders, "cards": self.keycrm.cards},
         }  # fmt: skip
 
     def branch(self, city: str, number: str) -> Branch:
