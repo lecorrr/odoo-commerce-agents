@@ -1,0 +1,313 @@
+{
+  "id": "UncollectedParc1",
+  "name": "Нагадати про посилку на відділенні",
+  "nodes": [
+    {
+      "id": "every-day-at-10-07",
+      "name": "Every day at 10:07",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "7 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "parcels-that-wait",
+      "name": "Parcels that wait",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/json/2/stock.picking/automation_uncollected",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ days: 3 }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OdooAutomation01",
+          "name": "Odoo: обліковий запис n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "did-they-buy-in-a-chat",
+      "name": "Did they buy in a chat",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-true",
+              "leftValue": "={{ Boolean($json.conversation) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "remind-the-customer",
+      "name": "Remind the customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8060/automation/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(((p) => ({ kind: 'parcel_waits', conversation: p.conversation, order: p.order, parcel: { number: p.number, state: p.state, status: p.status, city: p.city, branch: p.branch, free_until: p.free_until } }))($('Parcels that wait').item.json)) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HubAutomation001",
+          "name": "Хаб: токен автоматизацій"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "note-the-reminder",
+      "name": "Note the reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        -140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/json/2/stock.picking/automation_reminded",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ picking_id: $('Parcels that wait').item.json.id, reached: $json.reached }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OdooAutomation01",
+          "name": "Odoo: обліковий запис n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "ask-a-person-to-call",
+      "name": "Ask a person to call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/json/2/stock.picking/automation_reminded",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ picking_id: $('Parcels that wait').item.json.id, reached: false }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OdooAutomation01",
+          "name": "Odoo: обліковий запис n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "some-were-not-reminded",
+      "name": "Some were not reminded",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        900,
+        40
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Не вдалося нагадати: ' + ($json.error?.message ?? $json.error) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 10:07": {
+      "main": [
+        [
+          {
+            "node": "Parcels that wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Parcels that wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parcels that wait": {
+      "main": [
+        [
+          {
+            "node": "Did they buy in a chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did they buy in a chat": {
+      "main": [
+        [
+          {
+            "node": "Remind the customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask a person to call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remind the customer": {
+      "main": [
+        [
+          {
+            "node": "Note the reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Some were not reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "<<TIME_ZONE>>",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 300,
+    "errorWorkflow": "ErrorAlert000001"
+  }
+}

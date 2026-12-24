@@ -86,6 +86,14 @@ def by_hand(x: int, y: int) -> dict[str, Any]:
     return node("Run by hand", "manualTrigger", 1, x, y)
 
 
+def is_true(name: str, x: int, y: int, value: str) -> dict[str, Any]:
+    operator = {"type": "boolean", "operation": "true", "singleValue": True}
+    rule = {"id": "is-true", "leftValue": value, "rightValue": "", "operator": operator}
+    options = {"caseSensitive": True, "typeValidation": "strict", "version": 2}
+    conditions = {"options": options, "conditions": [rule], "combinator": "and"}
+    return node(name, "if", 2.2, x, y, parameters={"conditions": conditions})
+
+
 def odoo(name: str, x: int, y: int, method: str, body: str, **more: Any) -> dict[str, Any]:
     parameters = {
         "method": "POST",
@@ -147,6 +155,10 @@ def webhook(name: str, path: str, key: dict[str, Any], answers: str) -> dict[str
     return node(name, "webhook", 2, 0, 0, parameters=parameters, webhookId=path, credentials=key)
 
 
+def stop(name: str, x: int, y: int, message: str) -> dict[str, Any]:
+    return node(name, "stopAndError", 1, x, y, parameters={"errorMessage": message})
+
+
 def team_notice() -> dict[str, Any]:
     """The answer waits for Telegram: without it the hub would think that somebody was told."""
     nodes = [
@@ -159,6 +171,61 @@ def team_notice() -> dict[str, Any]:
         "Write the message": link("Tell the team"),
     }
     return workflow("TeamNotice000001", "Новини хаба в чат команди", nodes, links)
+
+
+def uncollected_parcels() -> dict[str, Any]:
+    parcel = "$('Parcels that wait').item.json"
+    fields = "number: p.number, state: p.state, status: p.status, city: p.city, branch: p.branch, free_until: p.free_until"
+    reminder = (
+        f"((p) => ({{ kind: 'parcel_waits', conversation: p.conversation, order: p.order, parcel: {{ {fields} }} }}))"
+        f"({parcel})"
+    )
+    done = "{{ picking_id: {0}.id, reached: {1} }}"
+    nodes = [
+        every("Every day at 10:07", 0, 0, "7 10 * * *"),
+        by_hand(0, 180),
+        odoo("Parcels that wait", 220, 0, "stock.picking/automation_uncollected", "{ days: 3 }"),
+        is_true("Did they buy in a chat", 440, 0, "={{ Boolean($json.conversation) }}"),
+        hub("Remind the customer", 660, -100, "/automation/notify", reminder,
+            onError="continueErrorOutput"),
+        odoo("Note the reminder", 900, -140, "stock.picking/automation_reminded",
+             done.format(parcel, "$json.reached")),
+        odoo("Ask a person to call", 660, 140, "stock.picking/automation_reminded",
+             done.format(parcel, "false")),
+        # The others got theirs. This one is tried again tomorrow.
+        stop("Some were not reminded", 900, 40, "={{ 'Не вдалося нагадати: ' + ($json.error?.message ?? $json.error) }}"),
+    ]  # fmt: skip
+    links = {
+        "Every day at 10:07": link("Parcels that wait"),
+        "Run by hand": link("Parcels that wait"),
+        "Parcels that wait": link("Did they buy in a chat"),
+        "Did they buy in a chat": link("Remind the customer", "Ask a person to call"),
+        "Remind the customer": link("Note the reminder", "Some were not reminded"),
+    }
+    return workflow("UncollectedParc1", "Нагадати про посилку на відділенні", nodes, links)
+
+
+def review_request() -> dict[str, Any]:
+    order = "$('Orders to ask about').item.json"
+    question = f"{{ kind: 'review', conversation: {order}.conversation, order: {order}.order }}"
+    nodes = [
+        every("Every day at 12:12", 0, 0, "12 12 * * *"),
+        by_hand(0, 180),
+        odoo("Orders to ask about", 220, 0, "sale.order/automation_reviews_due", "{ days: 7 }"),
+        hub("Ask the customer", 440, 0, "/automation/notify", question,
+            onError="continueErrorOutput"),
+        # Also when the chat is closed for us: nobody is asked twice, and nobody is chased.
+        odoo("Note the question", 680, -60, "sale.order/automation_review_asked",
+             f"{{ order_id: {order}.id }}"),
+        stop("Some were not asked", 680, 120, "={{ 'Не вдалося запитати: ' + ($json.error?.message ?? $json.error) }}"),
+    ]  # fmt: skip
+    links = {
+        "Every day at 12:12": link("Orders to ask about"),
+        "Run by hand": link("Orders to ask about"),
+        "Orders to ask about": link("Ask the customer"),
+        "Ask the customer": link("Note the question", "Some were not asked"),
+    }
+    return workflow("ReviewRequest001", "Попросити відгук через тиждень", nodes, links)
 
 
 def low_stock() -> dict[str, Any]:
@@ -223,7 +290,9 @@ def build() -> dict[str, dict[str, Any]]:
         "error-alert": error_alert(),
         "low-stock": low_stock(),
         "morning-digest": morning_digest(),
+        "review-request": review_request(),
         "team-notice": team_notice(),
+        "uncollected-parcels": uncollected_parcels(),
     }
 
 
