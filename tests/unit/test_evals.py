@@ -1,14 +1,74 @@
 """The graders of the evals. A grader that lets a bad answer through is worse than none."""
 
 import tomllib
+from datetime import UTC, datetime
+from decimal import Decimal
+from itertools import count
 from pathlib import Path
+from typing import Any
+from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
+from commerce_hub.contracts import (
+    Author,
+    Branch,
+    City,
+    Delivery,
+    Handler,
+    HandoffReason,
+    Message,
+    OrderLine,
+    Payment,
+    Proposal,
+)
+from commerce_hub.core import letters
 from evals.cases import Dialogues, dialogues, questions
+from evals.stage import SHOP, Played, Turn
 
 ROOT = Path(__file__).parents[2]
+NOW = datetime(2026, 12, 23, 10, tzinfo=UTC)
+
+
+def played(
+    *said: str,
+    handler: Handler = Handler.ASSISTANT,
+    reason: HandoffReason | None = None,
+    order: Proposal | None = None,
+) -> Played:
+    seq = count(1)
+
+    def line(author: Author, text: str) -> Message:
+        return Message(
+            id=uuid4(), seq=next(seq), conversation_id=uuid4(), author=author, text=text,
+            delivery=Delivery.SENT, created_at=NOW,
+        )  # fmt: skip
+
+    shop = [letters.introduction(SHOP.name), *said]
+    return Played(
+        lines=(line(Author.CUSTOMER, "Привіт"), *(line(Author.ASSISTANT, text) for text in shop)),
+        handler=handler,
+        reason=reason,
+        summary="Помічник не зміг",
+        order=order,
+        turns=(
+            Turn(
+                outcome="replied", prompt_version="1", steps=[], input_tokens=10, cached_tokens=5,
+                output_tokens=3, cost_usd=Decimal("0.01"), duration_ms=1500,
+            ),
+        ),
+    )  # fmt: skip
+
+
+def order(**changes: Any) -> Proposal:
+    values: dict[str, Any] = {
+        "id": uuid4(), "conversation_id": uuid4(), "first_name": "Олена", "last_name": "Коваленко",
+        "phone": "+380671234567", "payment": Payment.CASH_ON_DELIVERY,
+        "lines": (OrderLine(sku="TENT-K2-GRN", name="Намет", quantity=1, price=Decimal(4200)),),
+        "city": City(ref="c", name="Львів"), "branch": Branch(ref="b", number="5", name="№5"),
+    }  # fmt: skip
+    return Proposal.model_validate({**values, **changes})
 
 
 # The cases themselves
