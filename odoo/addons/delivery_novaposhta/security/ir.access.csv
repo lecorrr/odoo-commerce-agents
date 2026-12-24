@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_novaposhta_city_user,novaposhta.city user,novaposhta.city,base.group_user,r,
+access_novaposhta_branch_user,novaposhta.branch user,novaposhta.branch,base.group_user,r,

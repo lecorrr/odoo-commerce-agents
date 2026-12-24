@@ -1,0 +1,28 @@
+<odoo>
+    <record id="view_delivery_carrier_form" model="ir.ui.view">
+        <field name="name">delivery.carrier.form.novaposhta</field>
+        <field name="model">delivery.carrier</field>
+        <field name="inherit_id" ref="delivery.view_delivery_carrier_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook/page[@name='pricing']" position="before">
+                <page name="novaposhta" string="Nova Poshta" invisible="delivery_type != 'novaposhta'">
+                    <group>
+                        <group string="Account">
+                            <field name="novaposhta_api_key" password="True" required="delivery_type == 'novaposhta'"/>
+                            <button name="action_novaposhta_load_sender" type="object" string="Load the sender" class="btn-secondary" colspan="2"/>
+                            <field name="novaposhta_sender_ref" readonly="1"/>
+                            <field name="novaposhta_sender_contact_ref" readonly="1"/>
+                            <field name="novaposhta_sender_phone"/>
+                        </group>
+                        <group string="Parcels">
+                            <field name="novaposhta_sender_city_id" options="{'no_create': True}"/>
+                            <field name="novaposhta_sender_branch_id" options="{'no_create': True}"/>
+                            <field name="novaposhta_payer"/>
+                            <field name="novaposhta_description"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

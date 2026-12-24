@@ -1,0 +1,12 @@
+<odoo noupdate="1">
+    <record id="product_delivery_novaposhta" model="product.product">
+        <field name="name">Доставка Новою поштою</field>
+        <field name="default_code">DELIVERY-NP</field>
+        <field name="type">service</field>
+        <field name="categ_id" ref="delivery.product_category_deliveries"/>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="list_price">0</field>
+        <field name="taxes_id" eval="[(5,)]"/>
+    </record>
+</odoo>
