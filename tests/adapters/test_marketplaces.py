@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
+from commerce_hub.adapters.marketplaces.prom import Prom
 from commerce_hub.adapters.marketplaces.rozetka import Rozetka
 from commerce_hub.contracts import CancelReason, Listing
 from commerce_hub.errors import Refused, Unavailable
@@ -200,3 +201,103 @@ async def test_a_code_that_cannot_be_rozetkas_holds_up_nobody(
         "Код товару на Rozetka складається лише з цифр",
     ]
     assert [item["item_rz_id"] for item in stub.requests[-1].json["items"]] == [9001]
+
+
+# Prom
+
+
+@pytest.fixture
+def prom(client: httpx.AsyncClient, stub: HttpStub) -> Prom:
+    return Prom(client, stub.url, "token", now=lambda: NOW)
+
+
+def prom_order(**changes: Any) -> dict[str, Any]:
+    product = {"id": 5, "external_id": "9001", "sku": "TENT-2", "name": "Намет", "quantity": 1,
+               "price": "4 704,50 грн."}  # fmt: skip
+    return {
+        "id": 77, "client_first_name": "Іван", "client_last_name": "Мельник", "client_notes": None,
+        "phone": "+380670000003", "price": "4\u00a0704,50 грн.", "products": [product],
+        "delivery_option": {"id": 1, "name": "Нова Пошта"},
+        "delivery_provider_data": {"provider": "nova_poshta", "recipient_warehouse_id": "lviv-5"},
+        "delivery_address": "Львів, №5", "payment_option": {"id": 1, "name": "Накладений платіж"},
+        "payment_data": None, "status": "pending", **changes,
+    }  # fmt: skip
+
+
+async def test_an_order_of_prom(prom: Prom, stub: HttpStub) -> None:
+    stub.reply({"orders": [prom_order(), prom_order(id=78, status="draft")]})
+    page = await prom.orders("2026-12-24T12:00:00+02:00", None)
+    (order,) = page.rows
+    assert (order.total, order.lines[0].price) == (Decimal("4704.50"), Decimal("4704.50"))
+    assert (order.branch_ref, order.cash_on_delivery) == ("lviv-5", True)
+    assert stub.requests[0].query["last_modified_from"] == ["2026-12-24T10:00:00"]
+    assert page.as_of == "2026-12-24T10:25:00+00:00"
+
+
+@pytest.mark.parametrize(
+    ("option", "status", "cash"),
+    [
+        ("Оплата при отриманні", None, True),
+        ("Пром-оплата", "paid", False),
+        ("Пром-оплата", "unpaid", None),
+        ("Оплата на рахунок", None, None),
+    ],
+)
+async def test_who_collects_the_money(
+    prom: Prom, stub: HttpStub, option: str, status: str | None, cash: bool | None
+) -> None:
+    payment = {"type": "evopay", "status": status} if status else None
+    stub.reply({"orders": [prom_order(payment_option={"name": option}, payment_data=payment)]})
+    (order,) = (await prom.orders(None, None)).rows
+    assert (order.cash_on_delivery, order.payment_text) == (cash, option)
+
+
+async def test_what_prom_has_sent_or_delivered(prom: Prom, stub: HttpStub) -> None:
+    waybill = {"provider": "nova_poshta", "declaration_number": "20450000000001"}
+    orders = [
+        prom_order(),
+        prom_order(id=78, status="delivered"),
+        prom_order(id=79, delivery_provider_data=waybill),
+    ]
+    stub.reply({"orders": orders})
+    assert [order.is_sent for order in (await prom.orders(None, None)).rows] == [False, True, True]
+
+
+async def test_many_orders_of_prom_come_in_pages(prom: Prom, stub: HttpStub) -> None:
+    stub.reply({"orders": [prom_order(id=number) for number in range(300, 200, -1)]})
+    stub.reply({"orders": [prom_order(id=150, status="canceled"), prom_order(id=9, price="?")]})
+    first = await prom.orders(None, None)
+    second = await prom.orders(None, first.next_id)
+    assert (len(first.rows), first.next_id, second.next_id) == (100, "200", None)
+    assert stub.requests[1].query["last_id"] == ["200"]
+    assert (second.rows[0].cancelled, second.unreadable) == (True, {"9": "a price is not a number"})
+
+
+async def test_what_prom_is_told(prom: Prom, stub: HttpStub) -> None:
+    for _ in range(2):
+        stub.reply({"processed_ids": [77]})
+    stub.reply({"status": "success"})
+    await prom.accept("77")
+    await prom.cancel("77", CancelReason.UNREACHABLE)
+    await prom.ship("77", "20450000000001")
+    assert [request.json for request in stub.requests] == [
+        {"ids": [77], "status": "received"},
+        {"ids": [77], "status": "canceled", "cancellation_reason": "invalid_phone_number"},
+        {"order_id": 77, "declaration_id": "20450000000001", "delivery_type": "nova_poshta"},
+    ]
+    stub.reply({"processed_ids": [], "warning_message": "Замовлення вже скасовано"})
+    with pytest.raises(Refused, match="order 77: Замовлення вже скасовано"):
+        await prom.accept("77")
+
+
+async def test_prices_that_prom_refuses(prom: Prom, stub: HttpStub) -> None:
+    stub.reply({"processed_ids": ["9001"], "errors": {"9002": "Not found"}})
+    outcomes = await prom.update_listings(LISTINGS)
+    assert [outcome.problem for outcome in outcomes] == [None, "Not found"]
+    assert [item["presence"] for item in stub.requests[0].json] == ["available", "not_available"]
+
+
+async def test_a_key_that_prom_refuses_is_ours_to_repair(prom: Prom, stub: HttpStub) -> None:
+    stub.reply({"error": "Not authenticated"}, 401)
+    with pytest.raises(Unavailable, match="Prom: 401 Not authenticated"):
+        await prom.accept("77")
