@@ -2,12 +2,13 @@
 
 from importlib.resources import files
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from commerce_hub.adapters.lemmas import UkrainianLemmatizer
 from commerce_hub.contracts import Channel, Conversation, Incoming, Message
 from commerce_hub.core.prompt import Shop
 from commerce_hub.services.hub import Hub, Outside, Rules, build_hub
+from commerce_hub.services.office_events import Event
 from commerce_hub.store.database import Database
 from commerce_hub.store.signals import Signals
 from tests.clock import Clock
@@ -64,6 +65,11 @@ class House:
             **more,
         }
         await self.hub.intake.receive(Incoming(**values))
+
+    async def odoo(self, kind: str, event_id: UUID | None = None, **payload: Any) -> None:
+        about = {key: str(value) for key, value in payload.items()}
+        event = Event(id=event_id or uuid4(), kind=kind, payload=about)
+        await self.hub.office_events.handle(event)
 
     async def work(self, *kinds: str) -> int:
         """Do all that waits, also what waits for its time, but not the routines."""

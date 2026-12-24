@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import replace
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -63,6 +64,26 @@ async def test_a_thought_in_three_messages_gets_one_answer(house: House) -> None
     await house.work()
     assert house.sender.texts[1:] == ["Для якого сезону?"]
     assert house.model.histories[0][-1].text.endswith("Привіт\nшукаю намет\nна двох")
+
+
+async def test_the_assistant_never_talks_over_a_person(house: House) -> None:
+    async def person_answers() -> None:
+        chat = await house.chat()
+        await house.odoo(
+            "operator_message",
+            conversation=chat.id,
+            message="0193f000-0000-7000-8000-000000000001",
+            text="Вітаю, я Марія",
+            operator="Марія",
+        )
+
+    house.model.on_step = person_answers
+    house.model.says("Вітаю! Що шукаєте?")
+    await house.ask("Привіт")
+    assert house.sender.texts[1:] == ["Вітаю, я Марія"]
+    assert [trace["outcome"] for trace in await house.traces()] == ["superseded"]
+    await house.ask("Дякую, Маріє")  # goes to the person, and no model is asked
+    assert (await house.chat()).handler is Handler.OPERATOR
 
 
 async def test_more_words_during_the_answer_are_answered_together(house: House) -> None:
@@ -260,3 +281,21 @@ async def test_a_long_answer_reaches_instagram_in_parts(house: House) -> None:
     parts = house.sender.texts[1:]
     assert len(parts) > 2
     assert all(len(part.encode()) <= 1000 for part in parts)
+
+
+async def test_after_a_day_meta_takes_no_automatic_messages(house: House) -> None:
+    house.model.says("Вітаю!")
+    await house.ask("Привіт", channel=Channel.INSTAGRAM)
+    chat = await house.chat(channel=Channel.INSTAGRAM)
+    house.clock.advance(hours=25)
+    await house.odoo(
+        "parcel", conversation=chat.id, proposal="p", order="S1", number="2045", state="arrived",
+        city="Львів", branch="Відділення №5",
+    )  # fmt: skip
+    await house.work()
+    last = (await house.messages(channel=Channel.INSTAGRAM))[-1]
+    assert (last.delivery, last.error) == (
+        Delivery.FAILED,
+        "the messenger closed the time for replies",
+    )
+    assert house.office.reply_until == chat.last_customer_at + timedelta(days=7)  # type: ignore[operator]

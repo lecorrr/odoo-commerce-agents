@@ -25,6 +25,7 @@ from commerce_hub.services.desk import Desk, Now
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.intake import Intake
 from commerce_hub.services.notices import Notices
+from commerce_hub.services.office_events import OfficeEvents
 from commerce_hub.services.people import Contact, Mirror
 from commerce_hub.services.queue import Crew, Queue, Routine, Work
 from commerce_hub.services.search import Search
@@ -72,6 +73,7 @@ class Rules:
 @dataclass(frozen=True, slots=True)
 class Hub:
     intake: Intake
+    office_events: OfficeEvents
     queue: Queue
     crews: tuple[Crew, ...]
 
@@ -94,6 +96,7 @@ def build_hub(
     routines = _routines(database, outside, rules)
     return Hub(
         intake=Intake(database, desk, now, messages_per_minute=rules.messages_per_minute),
+        office_events=OfficeEvents(database, desk),
         queue=Queue(database, signals, works, routines),
         crews=(
             Crew(8, frozenset({"turn"})),
