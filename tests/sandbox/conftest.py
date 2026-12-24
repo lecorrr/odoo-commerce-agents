@@ -11,6 +11,8 @@ from fastapi import FastAPI
 
 from commerce_hub.adapters.channels.meta import MetaSender
 from commerce_hub.adapters.channels.telegram import TelegramSender
+from commerce_hub.adapters.marketplaces.prom import Prom
+from commerce_hub.adapters.marketplaces.rozetka import Rozetka
 from commerce_hub.contracts import Channel
 from sandbox.app import Settings, create_sandbox
 from tests.api.conftest import serve
@@ -45,6 +47,14 @@ class World:
         state: dict[str, Any] = (await self.sandbox.get(f"{URL}/play/state")).json()
         return state
 
+    @property
+    def rozetka(self) -> Rozetka:
+        return Rozetka(self.sandbox, f"{URL}/rozetka", "shop", "password", now=self.house.clock)
+
+    @property
+    def prom(self) -> Prom:
+        return Prom(self.sandbox, f"{URL}/prom/api/v1", "prom-token", now=self.house.clock)
+
 
 @pytest.fixture
 async def world(house: House) -> AsyncIterator[World]:
@@ -52,12 +62,16 @@ async def world(house: House) -> AsyncIterator[World]:
         hub_url = str(door.http.base_url).rstrip("/")
         settings = Settings(
             hub_url=hub_url,
+            shop_file=SHOP_FILE,
             telegram_bot_token=SETTINGS["telegram_bot_token"],
             telegram_webhook_secret=SECRETS["telegram_webhook_secret"],
             meta_page_id=SETTINGS["meta_page_id"],
             meta_page_token=SETTINGS["meta_page_token"],
             meta_app_id=SETTINGS["meta_app_id"],
             meta_app_secret=SECRETS["meta_app_secret"],
+            rozetka_username="shop",
+            rozetka_password="password",
+            prom_token="prom-token",
         )
 
         def start() -> FastAPI:
