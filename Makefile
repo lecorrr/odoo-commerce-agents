@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help install format check check-hub check-web test test-db test-odoo test-stack \
-	test-keycrm test-browser evals env build demo demo-keycrm up keys status logs down onec
+	test-keycrm test-browser evals env build demo demo-keycrm up keys status logs down onec backup \
+	restore drill
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -24,6 +25,9 @@ help:
 	@echo "  env         write .env with new secrets, or add what a new version needs"
 	@echo "  up          build and start what .env describes"
 	@echo "  keys        new keys for the hub and n8n in Odoo; needed every 90 days"
+	@echo "  backup      copy the databases and Odoo's files into backups/"
+	@echo "  restore     put a copy back: make restore FROM=backups/..."
+	@echo "  drill       try a copy on another machine, without the keys of the shop: make drill FROM=backups/..."
 	@echo "Change it"
 	@echo "  install     install what the hub and the website need, from their lock files"
 	@echo "  check       every check of the hub and of the website; needs Docker for PostgreSQL"
@@ -126,3 +130,12 @@ down:
 onec:
 	@docker compose --profile demo run --rm --no-deps -T -e ONEC_USER -e ONEC_PASSWORD \
 		--entrypoint "python -m sandbox.onec" sandbox --url http://api:8060/1c/exchange
+
+backup:
+	@scripts/backup.sh
+
+restore:
+	@scripts/restore.sh "$(FROM)"
+
+drill:
+	@scripts/drill.sh "$(FROM)"
