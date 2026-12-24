@@ -1,0 +1,38 @@
+# The shop on the internet: docs/GO_LIVE.md. In .env:
+#   COMPOSE_FILE=compose.yaml:compose.public.yaml
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SHOP_DOMAIN: ${SHOP_DOMAIN:?the name of the website, such as shop.example.com}
+      ODOO_DOMAIN: ${ODOO_DOMAIN:?the name of Odoo, such as odoo.example.com}
+      ODOO_ALLOWED_IPS: ${ODOO_ALLOWED_IPS:?who may open Odoo}
+    # Over IPv6 Docker puts its own address in place of the visitor's. The limits for one visitor
+    # would then count for all of them together, so this listens on IPv4 only.
+    ports: ["0.0.0.0:80:80", "0.0.0.0:443:443", "0.0.0.0:443:443/udp"]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data # certificates
+    tmpfs: [/config]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on: [web, api, odoo]
+    labels:
+      shop.start-files: ${START_FILES:-} # from the Makefile
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    mem_limit: 256m
+
+volumes:
+  caddy:

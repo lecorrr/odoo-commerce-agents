@@ -7,8 +7,8 @@
 unexport PYTHONPATH
 export TEST_DATABASE_URL ?= postgresql://test:test@127.0.0.1:5461/test
 # Compose starts a container again when its settings change, and does not look into the files that are
-# mounted. This one is read once, at the start, so its hash is a label of the container.
-export START_FILES := $(shell cat n8n/start.sh | sha256sum | cut -c 1-16)
+# mounted. These two are read once, at the start, so their hash is a label of the containers.
+export START_FILES := $(shell cat caddy/Caddyfile n8n/start.sh | sha256sum | cut -c 1-16)
 # The sandbox runs as long as .env asks for it.
 STACK = docker compose $(shell grep -qs '^SANDBOX=.' .env && echo --profile demo)
 

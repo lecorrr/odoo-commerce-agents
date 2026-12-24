@@ -1,0 +1,35 @@
+# The only part of the stack that the internet can reach. Caddy gets the certificates by itself.
+{
+	admin off
+}
+
+(safe) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	encode zstd gzip
+}
+
+{$SHOP_DOMAIN} {
+	import safe
+
+	# Everything else of the hub (its metrics, the events of Odoo, the automations) stays inside.
+	@hub path /webhooks/telegram /webhooks/meta /1c/exchange
+	reverse_proxy @hub api:8060
+
+	reverse_proxy web:3000
+}
+
+{$ODOO_DOMAIN} {
+	import safe
+
+	# The programs of the shop talk to Odoo from inside, and nobody manages databases over the web.
+	@inside_only path /json/* /jsonrpc /jsonrpc/* /xmlrpc/* /web/database/*
+	respond @inside_only 404
+
+	@stranger not remote_ip {$ODOO_ALLOWED_IPS}
+	abort @stranger
+
+	reverse_proxy odoo:8069
+}
