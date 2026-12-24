@@ -1,0 +1,50 @@
+<odoo>
+    <record id="marketplace_listing_view_list" model="ir.ui.view">
+        <field name="name">marketplace.listing.list</field>
+        <field name="model">marketplace.listing</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-danger="problem">
+                <field name="marketplace"/>
+                <field name="product_id"/>
+                <field name="external_id"/>
+                <field name="markup"/>
+                <field name="reserve"/>
+                <field name="price"/>
+                <field name="quantity"/>
+                <field name="sent_price" optional="hide"/>
+                <field name="sent_quantity" optional="hide"/>
+                <field name="sent_at"/>
+                <field name="problem"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marketplace_listing_view_search" model="ir.ui.view">
+        <field name="name">marketplace.listing.search</field>
+        <field name="model">marketplace.listing</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="external_id"/>
+                <filter name="refused" string="Refused by the marketplace" domain="[('problem', '!=', False)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="by_marketplace" string="Marketplace" context="{'group_by': 'marketplace'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="marketplace_listing_action" model="ir.actions.act_window">
+        <field name="name">Products on marketplaces</field>
+        <field name="res_model">marketplace.listing</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Link a product to its item on Rozetka or Prom</p>
+            <p>From then on its price and stock follow Odoo, with the markup and the reserve set here.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_marketplace_listing" name="Products on marketplaces" parent="sale.product_menu_catalog" action="marketplace_listing_action" sequence="50"/>
+</odoo>
