@@ -1,0 +1,172 @@
+{
+  "id": "LowStock00000001",
+  "name": "Що закінчується на складі",
+  "nodes": [
+    {
+      "id": "weekdays-at-9-04",
+      "name": "Weekdays at 9:04",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "4 9 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "what-runs-out",
+      "name": "What runs out",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/json/2/product.product/automation_low_stock",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ days: 7 }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OdooAutomation01",
+          "name": "Odoo: обліковий запис n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "write-the-message",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Before every script here. The messages are HTML: n8n's Telegram node would otherwise send them\n// as Markdown, where one underscore in a name or an error makes Telegram refuse the whole message.\nconst safe = (value, longest = 300) =>\n\tString(value ?? '').slice(0, longest)\n\t\t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst link = (path, title) => `<a href=\"<<ODOO_PUBLIC_URL>>/odoo/${path}\">${title}</a>`;\nconst message = (...lines) => [{ json: { text: lines.filter(Boolean).join('\\n') } }];\nconst money = (value) => Number(value).toLocaleString('uk-UA', { maximumFractionDigits: 0 });\nconst SHOWN = 20;\nconst rows = $input.all().map((item) => item.json).filter((row) => row.sku);\nif (rows.length === 0) return [];\nconst line = (row) => {\n\tconst until = row.left > 0 ? `вистачить на ${Math.floor(row.days_left)} дн.` : 'закінчилося';\n\treturn `• ${safe(row.name)}: лишилося ${row.left}, ${until} (за місяць продали ${row.sold_in_30_days})`;\n};\nreturn message(\n\t'<b>Час замовляти в постачальника</b>',\n\t...rows.slice(0, SHOWN).map(line),\n\trows.length > SHOWN && `… і ще ${rows.length - SHOWN}`,\n);"
+      }
+    },
+    {
+      "id": "tell-the-team",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "chatId": "<<TEAM_CHAT_ID>>",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "TeamTelegram0001",
+          "name": "Telegram: чат команди"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Weekdays at 9:04": {
+      "main": [
+        [
+          {
+            "node": "What runs out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "What runs out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What runs out": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "<<TIME_ZONE>>",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 300,
+    "errorWorkflow": "ErrorAlert000001"
+  }
+}

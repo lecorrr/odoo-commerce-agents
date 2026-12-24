@@ -1,0 +1,211 @@
+{
+  "id": "MorningDigest001",
+  "name": "Вчорашній день за хвилину",
+  "nodes": [
+    {
+      "id": "every-day-at-8-33",
+      "name": "Every day at 8:33",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "33 8 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "yesterday-in-odoo",
+      "name": "Yesterday in Odoo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/json/2/sale.order/automation_digest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ since: $now.setZone('<<TIME_ZONE>>').startOf('day').minus({ days: 1 }).toUTC().toFormat('yyyy-MM-dd HH:mm:ss'), until: $now.setZone('<<TIME_ZONE>>').startOf('day').toUTC().toFormat('yyyy-MM-dd HH:mm:ss') }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OdooAutomation01",
+          "name": "Odoo: обліковий запис n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "yesterday-in-the-hub",
+      "name": "Yesterday in the hub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8060/automation/digest?since={{ encodeURIComponent($now.setZone('<<TIME_ZONE>>').startOf('day').minus({ days: 1 }).toUTC().toISO()) }}&until={{ encodeURIComponent($now.setZone('<<TIME_ZONE>>').startOf('day').toUTC().toISO()) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HubAutomation001",
+          "name": "Хаб: токен автоматизацій"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "write-the-message",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Before every script here. The messages are HTML: n8n's Telegram node would otherwise send them\n// as Markdown, where one underscore in a name or an error makes Telegram refuse the whole message.\nconst safe = (value, longest = 300) =>\n\tString(value ?? '').slice(0, longest)\n\t\t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst link = (path, title) => `<a href=\"<<ODOO_PUBLIC_URL>>/odoo/${path}\">${title}</a>`;\nconst message = (...lines) => [{ json: { text: lines.filter(Boolean).join('\\n') } }];\nconst money = (value) => Number(value).toLocaleString('uk-UA', { maximumFractionDigits: 0 });\nconst CHANNELS = { web: 'сайт', telegram: 'Telegram', instagram: 'Instagram', messenger: 'Messenger' };\nconst shop = $('Yesterday in Odoo').first().json;\nconst hub = $('Yesterday in the hub').first().json;\nconst day = $now.setZone('<<TIME_ZONE>>').minus({ days: 1 }).setLocale('uk').toFormat('d MMMM');\n\nconst channels = Object.entries(shop.by_channel)\n\t.map(([name, count]) => `${CHANNELS[name] ?? safe(name)} ${count}`).join(', ');\nconst toDo = [\n\tshop.drafts_to_check && `${link('orders-to-check', 'замовлень від помічника')}: ${shop.drafts_to_check}`,\n\tshop.marketplace_drafts\n\t\t&& `${link('marketplace-orders-to-check', 'замовлень із маркетплейсів')}: ${shop.marketplace_drafts}`,\n\thub.waiting_now && `${link('chats', 'клієнтів чекають на людину')}: ${hub.waiting_now}`,\n\tshop.parcels_refused && `відмов від посилок за день: ${shop.parcels_refused}`,\n\tshop.undelivered_events && `${link('hub-events', 'подій не дійшли до хаба')}: ${shop.undelivered_events}`,\n\thub.failed_jobs && `завдань хаба не вдалося: ${hub.failed_jobs}`,\n\tshop.keys_end_in_days !== null && shop.keys_end_in_days < 14\n\t\t&& `ключі від Odoo скоро закінчаться, днів лишилося: ${shop.keys_end_in_days}. На сервері: make keys`,\n].filter(Boolean);\n\nreturn message(\n\t`<b>Учора, ${day}</b>`,\n\t`Замовлень: ${shop.orders} на ${money(shop.revenue)} грн, з них через помічника ${shop.orders_from_assistant}`,\n\t`Розмов: ${hub.conversations}${channels && ` (${channels})`}`,\n\t`Передано людям: ${shop.handed_over}, із запізненням відповіли: ${shop.answered_late}`,\n\t`Помічник коштував $${Number(hub.cost_usd).toFixed(2)}`,\n\ttoDo.length > 0 && `\\nПотребує уваги:\\n${toDo.map((text) => `• ${text}`).join('\\n')}`,\n);"
+      }
+    },
+    {
+      "id": "tell-the-team",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "chatId": "<<TEAM_CHAT_ID>>",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "TeamTelegram0001",
+          "name": "Telegram: чат команди"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Every day at 8:33": {
+      "main": [
+        [
+          {
+            "node": "Yesterday in Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Yesterday in Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yesterday in Odoo": {
+      "main": [
+        [
+          {
+            "node": "Yesterday in the hub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yesterday in the hub": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "<<TIME_ZONE>>",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 300,
+    "errorWorkflow": "ErrorAlert000001"
+  }
+}
