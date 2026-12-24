@@ -1,0 +1,346 @@
+{
+  "id": "LeadForm00000001",
+  "name": "Заявка з сайту в CRM",
+  "nodes": [
+    {
+      "id": "website-form",
+      "name": "Website form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "lead",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "LeadFormToken001",
+          "name": "Токен форми на сайті"
+        }
+      }
+    },
+    {
+      "id": "create-the-lead",
+      "name": "Create the lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/json/2/crm.lead/automation_create_lead",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ form: { name: $('Website form').item.json.body.name, phone: $('Website form').item.json.body.phone, message: $('Website form').item.json.body.message, page: $('Website form').item.json.body.page } }) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "OdooAutomation01",
+          "name": "Odoo: обліковий запис n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "is-it-accepted",
+      "name": "Is it accepted",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-true",
+              "leftValue": "={{ $json.statusCode === 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "thank-the-visitor",
+      "name": "Thank the visitor",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ created: $json.body.created }) }}",
+        "options": {
+          "responseCode": 201
+        }
+      }
+    },
+    {
+      "id": "write-the-message",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Before every script here. The messages are HTML: n8n's Telegram node would otherwise send them\n// as Markdown, where one underscore in a name or an error makes Telegram refuse the whole message.\nconst safe = (value, longest = 300) =>\n\tString(value ?? '').slice(0, longest)\n\t\t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst link = (path, title) => `<a href=\"<<ODOO_PUBLIC_URL>>/odoo/${path}\">${title}</a>`;\nconst message = (...lines) => [{ json: { text: lines.filter(Boolean).join('\\n') } }];\nconst money = (value) => Number(value).toLocaleString('uk-UA', { maximumFractionDigits: 0 });\nconst form = $('Website form').first().json.body;\nconst lead = $('Create the lead').first().json.body;\nreturn message(\n\t`<b>${lead.created ? 'Нова заявка з сайту' : 'Клієнт пише з сайту ще раз'}</b>`,\n\t`${safe(form.name)}, ${safe(form.phone)}`,\n\tform.message && safe(form.message, 1000),\n\tform.page && `Сторінка: ${safe(form.page)}`,\n\tlink(`crm/${lead.id}`, 'Відкрити в Odoo'),\n);"
+      }
+    },
+    {
+      "id": "tell-the-team",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "chatId": "<<TEAM_CHAT_ID>>",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "TeamTelegram0001",
+          "name": "Telegram: чат команди"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "is-it-the-visitor-s-mistake",
+      "name": "Is it the visitor's mistake",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "is-true",
+              "leftValue": "={{ $json.statusCode === 422 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ask-to-correct",
+      "name": "Ask to correct",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: $json.body.message }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    },
+    {
+      "id": "ask-to-try-later",
+      "name": "Ask to try later",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        220
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\": \"Odoo does not answer\"}",
+        "options": {
+          "responseCode": 502
+        }
+      }
+    },
+    {
+      "id": "odoo-refused",
+      "name": "Odoo refused",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        220
+      ],
+      "parameters": {
+        "errorMessage": "={{ 'Odoo: ' + $('Create the lead').item.json.statusCode + ' ' + JSON.stringify($('Create the lead').item.json.body).slice(0, 300) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Website form": {
+      "main": [
+        [
+          {
+            "node": "Create the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the lead": {
+      "main": [
+        [
+          {
+            "node": "Is it accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it accepted": {
+      "main": [
+        [
+          {
+            "node": "Thank the visitor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is it the visitor's mistake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Thank the visitor": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it the visitor's mistake": {
+      "main": [
+        [
+          {
+            "node": "Ask to correct",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask to try later",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask to try later": {
+      "main": [
+        [
+          {
+            "node": "Odoo refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "<<TIME_ZONE>>",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 300,
+    "errorWorkflow": "ErrorAlert000001"
+  }
+}

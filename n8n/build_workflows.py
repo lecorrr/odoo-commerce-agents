@@ -23,6 +23,7 @@ HUB_KEY = {"httpHeaderAuth": {"id": "HubAutomation001", "name": "Хаб: ток�
 NOTICE_KEY = {
     "httpHeaderAuth": {"id": "TeamNoticeToken1", "name": "Токен, з яким хаб приходить у n8n"}
 }
+FORM_KEY = {"httpHeaderAuth": {"id": "LeadFormToken001", "name": "Токен форми на сайті"}}
 TELEGRAM = {"telegramApi": {"id": "TeamTelegram0001", "name": "Telegram: чат команди"}}
 
 # A server that restarts, or a short break in the network.
@@ -155,6 +156,12 @@ def webhook(name: str, path: str, key: dict[str, Any], answers: str) -> dict[str
     return node(name, "webhook", 2, 0, 0, parameters=parameters, webhookId=path, credentials=key)
 
 
+def respond(name: str, x: int, y: int, status: int, body: str) -> dict[str, Any]:
+    options = {"responseCode": status}
+    parameters = {"respondWith": "json", "responseBody": body, "options": options}
+    return node(name, "respondToWebhook", 1.4, x, y, parameters=parameters)
+
+
 def stop(name: str, x: int, y: int, message: str) -> dict[str, Any]:
     return node(name, "stopAndError", 1, x, y, parameters={"errorMessage": message})
 
@@ -171,6 +178,36 @@ def team_notice() -> dict[str, Any]:
         "Write the message": link("Tell the team"),
     }
     return workflow("TeamNotice000001", "Новини хаба в чат команди", nodes, links)
+
+
+def lead_form() -> dict[str, Any]:
+    form = "$('Website form').item.json.body"
+    body = f"{{ form: {{ name: {form}.name, phone: {form}.phone, message: {form}.message, page: {form}.page }} }}"
+    whole = {"response": {"response": {"fullResponse": True, "neverError": True}}}
+    nodes = [
+        webhook("Website form", "lead", FORM_KEY, "responseNode"),
+        odoo("Create the lead", 220, 0, "crm.lead/automation_create_lead", body, options=whole),
+        is_true("Is it accepted", 440, 0, "={{ $json.statusCode === 200 }}"),
+        respond("Thank the visitor", 660, -100, 201, "={{ JSON.stringify({ created: $json.body.created }) }}"),
+        code("Write the message", 880, -100, "lead"),
+        # The lead is in Odoo already, so the visitor is not asked to try again.
+        tell_team("Tell the team", 1100, -100),
+        is_true("Is it the visitor's mistake", 660, 120, "={{ $json.statusCode === 422 }}"),
+        respond("Ask to correct", 880, 60, 422, "={{ JSON.stringify({ error: $json.body.message }) }}"),
+        respond("Ask to try later", 880, 220, 502, '{"error": "Odoo does not answer"}'),
+        stop("Odoo refused", 1100, 220,
+             "={{ 'Odoo: ' + $('Create the lead').item.json.statusCode + ' ' + JSON.stringify($('Create the lead').item.json.body).slice(0, 300) }}"),
+    ]  # fmt: skip
+    links = {
+        "Website form": link("Create the lead"),
+        "Create the lead": link("Is it accepted"),
+        "Is it accepted": link("Thank the visitor", "Is it the visitor's mistake"),
+        "Thank the visitor": link("Write the message"),
+        "Write the message": link("Tell the team"),
+        "Is it the visitor's mistake": link("Ask to correct", "Ask to try later"),
+        "Ask to try later": link("Odoo refused"),
+    }
+    return workflow("LeadForm00000001", "Заявка з сайту в CRM", nodes, links)
 
 
 def uncollected_parcels() -> dict[str, Any]:
@@ -288,6 +325,7 @@ def error_alert() -> dict[str, Any]:
 def build() -> dict[str, dict[str, Any]]:
     return {
         "error-alert": error_alert(),
+        "lead-form": lead_form(),
         "low-stock": low_stock(),
         "morning-digest": morning_digest(),
         "review-request": review_request(),
