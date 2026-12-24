@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check check-hub check-web test test-db test-odoo test-stack \
-	test-keycrm test-browser evals env build demo demo-keycrm up keys status logs down onec backup \
-	restore drill purge
+.PHONY: help install format check check-hub check-web test test-db test-odoo test-stack test-keycrm \
+	test-browser audit evals env build demo demo-keycrm up keys status logs down onec backup restore \
+	drill purge
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -36,6 +36,7 @@ help:
 	@echo "  test-keycrm  test the running demo on KeyCRM"
 	@echo "  test-browser  test the running demo in a browser: the chat, an order, an answer from Odoo"
 	@echo "  evals       measure the search and the answers with the model of .env (evals/README.md)"
+	@echo "  audit       ask whether a dependency has a known hole"
 	@echo "  format      format, and repair what the linter can"
 	@echo "Remove it"
 	@echo "  purge       show what the project takes on this disk, ask, and free it"
@@ -88,6 +89,11 @@ test-keycrm:
 test-browser:
 	cd web && { [ -n "$$CHROMIUM_PATH" ] || pnpm exec playwright install chromium; }
 	cd web && pnpm run test:browser
+
+audit:
+	@uv export --quiet --locked --no-default-groups --no-emit-project --format requirements-txt \
+		| uv run pip-audit --disable-pip --progress-spinner off --requirement /dev/stdin
+	cd web && pnpm audit --prod --audit-level=high
 
 evals: test-db
 	uv run python -m evals retrieval
