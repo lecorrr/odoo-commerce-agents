@@ -4,13 +4,15 @@ The customer has confirmed the order with a button, and a person at the shop sti
 they approve, Odoo refuses to confirm it, whoever tries and from whatever screen.
 """
 
+from collections import Counter
+from datetime import timedelta
 from functools import partial
 
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import format_amount
 
-from odoo.addons.commerce_hub_link.access import Payload, hub_method
+from odoo.addons.commerce_hub_link.access import Payload, automation_method, hub_method
 
 LINES_LIMIT = 50
 
@@ -31,6 +33,7 @@ class SaleOrder(models.Model):
     )
     # Counted whenever the order is opened: the last tent may have been sold since it was drafted.
     assistant_note = fields.Text(string="Pay attention to", compute="_compute_assistant_note")
+    assistant_review_asked_at = fields.Datetime(string="Asked for a review", readonly=True, copy=False)
 
     _assistant_proposal_unique = models.UniqueIndex("(assistant_proposal_ref)", "This proposal already has an order.")
 
@@ -206,3 +209,73 @@ class SaleOrder(models.Model):
             return parcel.novaposhta_state
         # Given to the customer in the shop, or to another carrier.
         return "handed_over" if self.delivery_status == "full" else "packing"
+
+    # What n8n calls
+
+    @api.model
+    @automation_method
+    def automation_digest(self, since, until):
+        """A day in numbers, for the message that n8n sends to the owner in the morning.
+
+        n8n says when that day began and ended, because in UTC a day of the shop starts the evening before.
+        """
+        payload = Payload(self.env, {"since": since, "until": until}, "digest")
+        start, end = payload.moment("since"), payload.moment("until")
+
+        def during(field):
+            return [(field, ">=", start), (field, "<", end)]
+
+        orders = self.search([("state", "=", "sale"), *during("date_order")])
+        conversations = self.env["assistant.conversation"].search(during("create_date"))
+        # A refused parcel is not asked about again, so the last question is when it was refused.
+        refused = [("novaposhta_state", "=", "refused"), *during("novaposhta_checked_at")]
+        return {
+            "orders": len(orders),
+            "revenue": f"{sum(orders.mapped('amount_total')):.2f}",
+            "orders_from_assistant": len(orders.filtered("assistant_proposal_ref")),
+            "conversations": len(conversations),
+            "by_channel": dict(Counter(conversations.mapped("channel"))),
+            "handed_over": len(conversations.filtered("waiting_since")),
+            "answered_late": len(conversations.filtered("is_late")),
+            "drafts_to_check": self.search_count([("assistant_review", "=", "to_review")]),
+            "marketplace_drafts": self._marketplace_drafts(),
+            "parcels_refused": self.env["stock.picking"].search_count(refused),
+            "undelivered_events": self.env["commerce.outbox"].search_count([("state", "=", "failed")]),
+            "keys_end_in_days": self._keys_end_in_days(),
+        }
+
+    def _marketplace_drafts(self):
+        if "marketplace" not in self._fields:  # its module is not installed
+            return 0
+        return self.search_count([("marketplace", "!=", False), ("state", "in", ("draft", "sent"))])
+
+    def _keys_end_in_days(self):
+        """When the first key of the hub or of n8n ends. On that day one of them goes blind."""
+        accounts = (
+            self.env.ref("commerce_hub_link.group_hub_account").user_ids
+            | self.env.ref("commerce_hub_link.group_automation_account").user_ids
+        )
+        first = self.env["res.users.apikeys"].search(
+            [("user_id", "in", accounts.ids), ("expiration_date", "!=", False)], order="expiration_date", limit=1
+        )
+        return (first.expiration_date - fields.Datetime.now()).days if first else None
+
+    @api.model
+    @automation_method
+    def automation_reviews_due(self, days=7):
+        """Orders received a while ago whose customer has a chat and was not asked for a review yet."""
+        before = fields.Datetime.now() - timedelta(days=int(Payload(self.env, {"days": days}).number("days", 1, 60)))
+        pickings = self.env["stock.picking"].search(
+            [("novaposhta_state", "=", "received"), ("novaposhta_checked_at", "<", before),
+             ("sale_id.assistant_conversation_ref", "!=", False), ("sale_id.assistant_review_asked_at", "=", False)],
+            limit=100,
+        )
+        return [{"id": o.id, "order": o.name, "conversation": o.assistant_conversation_ref} for o in pickings.sale_id]
+
+    @api.model
+    @automation_method
+    def automation_review_asked(self, order_id):
+        order = self.browse(int(Payload(self.env, {"order_id": order_id}).number("order_id", 1, 2**31 - 1))).exists()
+        if order and not order.assistant_review_asked_at:
+            order.assistant_review_asked_at = fields.Datetime.now()
+        return bool(order)

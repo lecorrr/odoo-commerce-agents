@@ -2,6 +2,7 @@
 
 import uuid
 
+from odoo import fields
 from odoo.tests import new_test_user
 
 from odoo.addons.commerce_hub_link.tests.common import HubCase
@@ -83,3 +84,6 @@ class AssistantCase(HubCase, NovaPoshtaCase):
         with self.nova_poshta(WAYBILL):
             picking.button_validate()
         return picking
+
+    def days_ago(self, days):
+        return fields.Datetime.subtract(fields.Datetime.now(), days=days)
