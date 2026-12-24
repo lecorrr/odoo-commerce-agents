@@ -77,6 +77,18 @@ def test_a_deleted_address_of_the_sandbox_does_not_come_back_to_a_real_shop(
     assert written["WEB_PORT"] == "3060"
 
 
+def test_the_demo_of_keycrm_is_settings_that_the_hub_takes(project: Path) -> None:
+    """They stand in for lines of .env, so a variable with a new name would be lost in silence."""
+    make_env(project)
+    lines = (ROOT / "demo" / "keycrm.env").read_text(encoding="utf-8").splitlines()
+    changed = dict(line.split("=", 1) for line in lines if not line.startswith("#"))
+    assert changed.keys() <= settings(project).keys()
+    from_compose = {"DATABASE_URL": "postgresql://unused", "TEAM_WEBHOOK_URL": "http://n8n"}
+    together = settings(project) | changed | from_compose
+    hub = Settings.model_validate({name.lower(): v for name, v in together.items() if v})
+    assert hub.backoffice == "keycrm"
+
+
 def test_every_variable_of_the_hub_is_explained() -> None:
     explained = set(re.findall(r"^([A-Z_0-9]+)=", (ROOT / ".env.example").read_text("utf-8"), re.M))
     # Compose fills these in by itself.

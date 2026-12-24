@@ -120,6 +120,7 @@ asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 markers = [
     "stack: needs the whole stack that make up starts",
+    "keycrm: needs the stack that make demo-keycrm starts",
 ]
 filterwarnings = ["error"]
 

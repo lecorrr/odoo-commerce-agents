@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help install format check check-hub check-web test test-db test-odoo test-stack \
-	test-browser env build demo up keys status logs down onec
+	test-keycrm test-browser env build demo demo-keycrm up keys status logs down onec
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -15,6 +15,7 @@ STACK = docker compose $(shell grep -qs '^SANDBOX=.' .env && echo --profile demo
 help:
 	@echo "See it work"
 	@echo "  demo        start the whole shop with the sandbox; needs Docker and no accounts"
+	@echo "  demo-keycrm  the same shop on KeyCRM; make demo goes back to Odoo"
 	@echo "  onec        play 1C: send products and stock, take the orders"
 	@echo "  status      ask every connected system whether it answers"
 	@echo "  logs        follow the logs"
@@ -28,6 +29,7 @@ help:
 	@echo "  check       every check of the hub and of the website; needs Docker for PostgreSQL"
 	@echo "  test-odoo   test the Odoo modules in a real Odoo"
 	@echo "  test-stack  test the running demo from a message to a parcel"
+	@echo "  test-keycrm  test the running demo on KeyCRM"
 	@echo "  test-browser  test the running demo in a browser: the chat, an order, an answer from Odoo"
 	@echo "  format      format, and repair what the linter can"
 
@@ -71,7 +73,10 @@ test-odoo:
 	@scripts/test-odoo.sh
 
 test-stack:
-	uv run pytest -m stack tests/stack
+	uv run pytest -m "stack and not keycrm" tests/stack
+
+test-keycrm:
+	uv run pytest -m keycrm tests/stack
 
 test-browser:
 	cd web && { [ -n "$$CHROMIUM_PATH" ] || pnpm exec playwright install chromium; }
@@ -85,6 +90,11 @@ build:
 
 demo: up
 	@scripts/addresses.sh
+
+# For Compose the variables of the shell win over .env, which stays as it is.
+demo-keycrm: env
+	@grep -q '^SANDBOX=.' .env || { echo "Only the demo has it. A real shop: docs/GO_LIVE.md, 10" >&2; exit 1; }
+	@set -a && . ./demo/keycrm.env && $(MAKE) --no-print-directory demo
 
 # The databases come first, and what serves customers last: an upgrade that fails on the way leaves
 # the old version at work.
