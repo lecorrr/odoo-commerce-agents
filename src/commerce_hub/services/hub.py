@@ -1,20 +1,42 @@
 """All services put together. What they talk to comes from outside, so tests bring stand-ins."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
 
+from commerce_hub.contracts import Channel
+from commerce_hub.core.prompt import Prompt, Shop
 from commerce_hub.ports import (
     BackOffice,
+    Callbacks,
+    ChannelSender,
+    Courier,
     Embedder,
+    Inbox,
+    LanguageModel,
     Lemmatizer,
     Library,
     TeamNotifier,
 )
+from commerce_hub.services.assistant import Assistant
+from commerce_hub.services.desk import Desk, Now
 from commerce_hub.services.indexing import Indexing
+from commerce_hub.services.intake import Intake
 from commerce_hub.services.notices import Notices
+from commerce_hub.services.people import Contact, Mirror
 from commerce_hub.services.queue import Crew, Queue, Routine, Work
+from commerce_hub.services.search import Search
+from commerce_hub.services.sending import Sending
+from commerce_hub.services.tools import Tools
+from commerce_hub.services.turns import Turns
 from commerce_hub.store.database import Database
 from commerce_hub.store.signals import Signals
+
+_KYIV = ZoneInfo("Europe/Kyiv")
+# With the pauses of core.backoff these are days: enough for a system that is down over a weekend.
+_UNTIL_IT_IS_BACK = 40
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,8 +45,13 @@ class Outside:
 
     office: BackOffice
     library: Library
+    model: LanguageModel
     lemmatizer: Lemmatizer
     notifier: TeamNotifier
+    senders: Mapping[Channel, ChannelSender]
+    courier: Courier | None = None
+    inbox: Inbox | None = None
+    callbacks: Callbacks | None = None
     embedder: Embedder | None = None
 
 
@@ -32,22 +59,94 @@ class Outside:
 class Rules:
     """What the shop decides about its own hub."""
 
+    shop: Shop
+    prompt_source: str
+    time_zone: ZoneInfo = _KYIV
+    answer_minutes: int = 15
+    messages_per_minute: int = 20
+    daily_budget_usd: Decimal = Decimal(20)
+    longest_answer: timedelta = timedelta(seconds=60)
     index_every: timedelta = timedelta(minutes=1)
 
 
 @dataclass(frozen=True, slots=True)
 class Hub:
+    intake: Intake
     queue: Queue
     crews: tuple[Crew, ...]
 
 
-def build_hub(database: Database, signals: Signals, outside: Outside, rules: Rules) -> Hub:
-    works = {"notify": Work(Notices(outside.notifier).run, attempts=8)}
+def build_hub(
+    database: Database, signals: Signals, outside: Outside, rules: Rules, now: Now
+) -> Hub:
+    if (outside.inbox is None) == (outside.callbacks is None):
+        raise ValueError("people get either an inbox or requests to call, and exactly one of them")
+    desk = Desk(
+        rules.shop,
+        now,
+        answer_minutes=rules.answer_minutes,
+        people_answer_here=outside.inbox is not None,
+    )
+    works = {
+        **_conversation_works(database, desk, outside, rules, now),
+        "notify": Work(Notices(outside.notifier).run, attempts=8),
+    }
     routines = _routines(database, outside, rules)
     return Hub(
+        intake=Intake(database, desk, now, messages_per_minute=rules.messages_per_minute),
         queue=Queue(database, signals, works, routines),
-        crews=(Crew(8, frozenset(works)), Crew(3, frozenset(routines))),
+        crews=(
+            Crew(8, frozenset({"turn"})),
+            Crew(8, frozenset(works) - {"turn"}),
+            Crew(3, frozenset(routines)),
+        ),
     )
+
+
+def _conversation_works(
+    database: Database, desk: Desk, outside: Outside, rules: Rules, now: Now
+) -> dict[str, Work]:
+    prompt = Prompt.parse(
+        rules.prompt_source, rules.shop, knows_branches=outside.courier is not None
+    )
+    search = Search(database, outside.lemmatizer, outside.embedder)
+    tools = Tools(outside.office, outside.courier, search, rules.shop.product_page)
+    turns = Turns(
+        database,
+        desk,
+        Assistant(outside.model, prompt, tools),
+        outside.senders,
+        now,
+        time_zone=rules.time_zone,
+        daily_budget_usd=rules.daily_budget_usd,
+        longest_answer=rules.longest_answer,
+    )
+    sending = Sending(database, desk, outside.senders, now)
+    works = {
+        # A customer waits for this one, so after the second failure a person takes over.
+        "turn": Work(
+            turns.run,
+            attempts=2,
+            timeout=rules.longest_answer + timedelta(seconds=30),
+            give_up=turns.give_up,
+        ),
+        "send": Work(sending.run, attempts=6, give_up=sending.give_up),
+    }
+    if outside.inbox:
+        works["mirror"] = Work(
+            Mirror(database, outside.inbox).run,
+            attempts=_UNTIL_IT_IS_BACK,
+            title="копія чату в Odoo",
+        )
+    if outside.callbacks:
+        contact = Contact(database, desk, outside.callbacks)
+        works["contact"] = Work(
+            contact.run,
+            attempts=_UNTIL_IT_IS_BACK,
+            title="прохання зателефонувати клієнтові",
+            tell_each=True,
+        )
+    return works
 
 
 def _routines(database: Database, outside: Outside, rules: Rules) -> dict[str, Routine]:

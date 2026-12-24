@@ -60,9 +60,12 @@ def lemmatizer() -> UkrainianLemmatizer:
 
 
 @pytest.fixture
-async def house(database: Database, clock: Clock, lemmatizer: UkrainianLemmatizer) -> House:
+async def house(
+    database: Database, clock: Clock, lemmatizer: UkrainianLemmatizer
+) -> AsyncIterator[House]:
     house = House(database, clock, lemmatizer)
     await house.hub.queue.plan_routines()
     while await house.hub.queue.run_next(frozenset({"index_products", "index_articles"})):
         pass
-    return house
+    yield house
+    assert house.model.script == [], "the model was asked less often than the test planned"

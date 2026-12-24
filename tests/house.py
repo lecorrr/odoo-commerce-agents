@@ -1,13 +1,20 @@
 """The whole hub on stand-ins and a real database, moved step by step by the test."""
 
+from importlib.resources import files
 from typing import Any
+from uuid import uuid4
 
 from commerce_hub.adapters.lemmas import UkrainianLemmatizer
+from commerce_hub.contracts import Channel, Conversation, Incoming, Message
+from commerce_hub.core.prompt import Shop
 from commerce_hub.services.hub import Hub, Outside, Rules, build_hub
 from commerce_hub.store.database import Database
 from commerce_hub.store.signals import Signals
 from tests.clock import Clock
-from tests.fakes import FakeEmbedder, FakeNotifier, FakeOffice
+from tests.fakes import FakeEmbedder, FakeNotifier, FakeOffice, FakeSender, Puppet
+
+PROMPT = (files("commerce_hub") / "prompts" / "assistant.uk.md").read_text(encoding="utf-8")
+SHOP = Shop("Небокрай", "https://nebokrai.example")
 
 
 class House:
@@ -16,15 +23,21 @@ class House:
         self.signals = Signals(database.url)
         self.clock = clock
         self.office = FakeOffice()
+        self.model = Puppet()
+        self.sender = FakeSender()
         self.notifier = FakeNotifier()
         self.outside = {
             "office": self.office,
             "library": self.office,
+            "courier": self.office,
+            "inbox": self.office,
+            "model": self.model,
             "lemmatizer": lemmatizer,
             "embedder": FakeEmbedder(),
             "notifier": self.notifier,
+            "senders": dict.fromkeys(Channel, self.sender),
         }
-        self.rules: dict[str, Any] = {}
+        self.rules: dict[str, Any] = {"shop": SHOP, "prompt_source": PROMPT}
         self.hub = self.build()
 
     def build(self, *, rules: dict[str, Any] | None = None, **outside: Any) -> Hub:
@@ -36,8 +49,21 @@ class House:
             self.signals,
             Outside(**self.outside),  # type: ignore[arg-type]  # the names are the fields
             Rules(**self.rules),
+            self.clock,
         )
         return self.hub
+
+    async def customer(self, text: str = "", **more: Any) -> None:
+        """The customer writes, and nothing answers yet."""
+        values = {
+            "channel": Channel.TELEGRAM,
+            "chat_id": "42",
+            "event_id": uuid4().hex,
+            "text": text,
+            "sent_at": self.clock(),
+            **more,
+        }
+        await self.hub.intake.receive(Incoming(**values))
 
     async def work(self, *kinds: str) -> int:
         """Do all that waits, also what waits for its time, but not the routines."""
@@ -54,6 +80,28 @@ class House:
     async def everything_is_due(self) -> None:
         async with self.database.transaction() as tx:
             await tx.connection.execute("UPDATE jobs SET run_at = now() WHERE state = 'queued'")
+
+    async def ask(self, text: str, **more: Any) -> None:
+        await self.customer(text, **more)
+        await self.work()
+
+    async def chat(self, chat_id: str = "42", channel: Channel = Channel.TELEGRAM) -> Conversation:
+        async with self.database.transaction() as tx:
+            chat = await tx.conversations.find(channel, chat_id)
+        assert chat is not None
+        return chat
+
+    async def messages(
+        self, chat_id: str = "42", channel: Channel = Channel.TELEGRAM
+    ) -> list[Message]:
+        chat = await self.chat(chat_id, channel)
+        async with self.database.transaction() as tx:
+            return await tx.messages.after(chat.id, 0, 100)
+
+    async def traces(self) -> list[dict[str, Any]]:
+        chat = await self.chat()
+        async with self.database.transaction() as tx:
+            return list(reversed(await tx.traces.of_conversation(chat.id, 20)))
 
     async def jobs(self) -> list[dict[str, Any]]:
         async with self.database.transaction() as tx:
