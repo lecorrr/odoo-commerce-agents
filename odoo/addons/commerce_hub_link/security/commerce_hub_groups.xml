@@ -1,0 +1,22 @@
+<odoo>
+    <record id="privilege_commerce_hub" model="res.groups.privilege">
+        <field name="name">Commerce hub</field>
+        <field name="category_id" ref="base.module_category_sales"/>
+    </record>
+
+    <!-- For one portal user, the hub. It implies nothing, and the hub's methods check for it. -->
+    <record id="group_hub_account" model="res.groups">
+        <field name="name">Account of the hub</field>
+        <field name="privilege_id" ref="privilege_commerce_hub"/>
+        <field name="api_key_duration">90</field>
+        <field name="comment">May call the methods written for the hub over the JSON-2 API. Give it to a portal user, never to a person.</field>
+    </record>
+
+    <!-- For n8n. A key of its own, for methods of its own: it cannot create orders or read chats. -->
+    <record id="group_automation_account" model="res.groups">
+        <field name="name">Account of automations</field>
+        <field name="privilege_id" ref="privilege_commerce_hub"/>
+        <field name="api_key_duration">90</field>
+        <field name="comment">May call the methods written for n8n over the JSON-2 API. Give it to a portal user, never to a person.</field>
+    </record>
+</odoo>
