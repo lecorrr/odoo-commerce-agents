@@ -14,5 +14,6 @@
         "views/novaposhta_directory_views.xml",
         "views/delivery_carrier_views.xml",
         "views/sale_order_views.xml",
+        "views/stock_picking_views.xml",
     ],
 }

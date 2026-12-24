@@ -1,0 +1,36 @@
+<odoo>
+    <record id="view_picking_form" model="ir.ui.view">
+        <field name="name">stock.picking.form.novaposhta</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock_delivery.view_picking_withcarrier_out_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='carrier_data']" position="after">
+                <group name="novaposhta" string="Nova Poshta" invisible="not novaposhta_ref">
+                    <field name="novaposhta_state" widget="badge" decoration-success="novaposhta_state == 'received'" decoration-warning="novaposhta_state == 'arrived'" decoration-danger="novaposhta_state == 'refused'"/>
+                    <field name="novaposhta_status"/>
+                    <field name="novaposhta_arrived_at" invisible="not novaposhta_arrived_at"/>
+                    <field name="novaposhta_free_until" invisible="not novaposhta_free_until"/>
+                    <label for="novaposhta_checked_at"/>
+                    <div>
+                        <field name="novaposhta_checked_at" class="oe_inline"/>
+                        <button name="action_novaposhta_track" type="object" string="Check now" class="btn-link"/>
+                    </div>
+                    <field name="novaposhta_ref" groups="base.group_no_one"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_search" model="ir.ui.view">
+        <field name="name">stock.picking.search.novaposhta</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="novaposhta_arrived" string="Parcel waits at the branch" domain="[('novaposhta_state', '=', 'arrived')]"/>
+                <filter name="novaposhta_refused" string="Parcel refused" domain="[('novaposhta_state', '=', 'refused')]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

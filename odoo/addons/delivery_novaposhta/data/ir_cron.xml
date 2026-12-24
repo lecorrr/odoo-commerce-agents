@@ -1,4 +1,13 @@
 <odoo noupdate="1">
+    <record id="cron_novaposhta_track" model="ir.cron">
+        <field name="name">Nova Poshta: check parcels on the way</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_novaposhta_track()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">30</field>
+        <field name="interval_type">minutes</field>
+    </record>
     <record id="cron_novaposhta_directory" model="ir.cron">
         <field name="name">Nova Poshta: renew cities and branches</field>
         <field name="model_id" ref="model_novaposhta_directory"/>
