@@ -283,6 +283,35 @@ services:
       n8n-setup:
         condition: service_completed_successfully
 
+  # The shop that customers see: the catalogue and the chat. It speaks to the hub and to n8n only.
+  web:
+    <<: *service
+    build:
+      context: web
+    image: odoo-commerce-agents-web:${APP_VERSION:-local}
+    pull_policy: never
+    user: node
+    environment:
+      SHOP_NAME:
+      TIME_ZONE:
+      HUB_URL: http://api:8060
+      LEAD_URL: http://n8n:5678/webhook/lead
+      LEAD_FORM_TOKEN:
+      SANDBOX:
+    ports: ["127.0.0.1:${WEB_PORT:-3060}:3000"]
+    healthcheck:
+      # A page that needs no hub. With one that does, the website would count as ill for a while after
+      # every outage of the hub, and `up --wait` gives up at once when it meets such a container.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 512m
+
   # Telegram, Meta, Rozetka, Prom, KeyCRM and Nova Poshta, for a run without accounts.
   sandbox:
     <<: *hub

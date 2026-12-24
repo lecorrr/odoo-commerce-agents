@@ -15,6 +15,7 @@ fi
 cat <<TEXT
 
 The shop is running:
+  http://127.0.0.1:$(setting WEB_PORT)   the website with the chat
   http://127.0.0.1:$(setting SANDBOX_PORT)   $sandbox
   http://127.0.0.1:$(setting ODOO_PORT)   $odoo
   http://127.0.0.1:$(setting N8N_PORT)   n8n: sign in as $(setting N8N_OWNER_EMAIL) with $(setting N8N_OWNER_PASSWORD)
