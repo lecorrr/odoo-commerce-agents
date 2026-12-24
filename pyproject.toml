@@ -53,7 +53,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/commerce_hub"]
+packages = ["src/commerce_hub", "src/sandbox"]
 
 [tool.uv]
 # A new release waits a week before we take it: time enough for a poisoned one to be found.
@@ -125,7 +125,7 @@ fail_under = 96
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "^    \\.\\.\\.$"]
 
 [tool.importlinter]
-root_packages = ["commerce_hub"]
+root_packages = ["commerce_hub", "sandbox"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -165,3 +165,8 @@ name = "The core does no I/O"
 type = "forbidden"
 source_modules = ["commerce_hub.core", "commerce_hub.contracts", "commerce_hub.errors"]
 forbidden_modules = ["anthropic", "fastapi", "httpx", "openai", "psycopg", "sqlalchemy", "typer", "uvicorn"]
+
+[[tool.importlinter.contracts]]
+name = "The hub and the stand-ins do not share code, or a mistake would hide in both"
+type = "independence"
+modules = ["commerce_hub", "sandbox"]
