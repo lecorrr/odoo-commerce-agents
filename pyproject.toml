@@ -29,6 +29,9 @@ dependencies = [
     "uvicorn>=0.55",
 ]
 
+[project.scripts]
+hub = "commerce_hub.cli:main"
+
 [dependency-groups]
 dev = [
     "coverage[toml]>=7.6",
@@ -80,6 +83,7 @@ extend-immutable-calls = ["fastapi.Depends", "typer.Option", "typer.Argument"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S104", "S105", "S106", "PLR0913", "PLR0917"]
+"src/commerce_hub/cli.py" = ["T20"]
 # Only names of columns, written in the same file, are put into a query. Values are always bound.
 "src/commerce_hub/store/**" = ["S608"]
 "tests/store/**" = ["S608"]
