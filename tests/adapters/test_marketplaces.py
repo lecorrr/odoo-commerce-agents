@@ -1,0 +1,202 @@
+import base64
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Any
+
+import httpx
+import pytest
+
+from commerce_hub.adapters.marketplaces.rozetka import Rozetka
+from commerce_hub.contracts import CancelReason, Listing
+from commerce_hub.errors import Refused, Unavailable
+from tests.http_stub import HttpStub
+
+NOW = datetime(2026, 12, 24, 10, 30, tzinfo=UTC)
+LISTINGS = [
+    Listing(id=1, external_id="9001", price=Decimal("4704.00"), quantity=4),
+    Listing(id=2, external_id="9002", price=Decimal("300.00"), quantity=0),
+]
+
+
+@pytest.fixture
+async def client() -> AsyncIterator[httpx.AsyncClient]:
+    async with httpx.AsyncClient(timeout=5) as connection:
+        yield connection
+
+
+# Rozetka
+
+
+@pytest.fixture
+def rozetka(client: httpx.AsyncClient, stub: HttpStub) -> Rozetka:
+    return Rozetka(client, stub.url, "shop", "pass word", now=lambda: NOW)
+
+
+def signed_in(stub: HttpStub, given: str = "t1") -> None:
+    stub.reply({"success": True, "content": {"access_token": given}})
+
+
+def rozetka_order(**changes: Any) -> dict[str, Any]:
+    delivery = {
+        "delivery_service_name": "Нова Пошта", "name_logo": "nova-pochta", "ref_id": "lviv-5",
+        "recipient_title": "Мельник Іван Петрович", "place_street": "вул. Зелена",
+        "place_number": "5", "city": {"title": "Львов", "name_ua": "Львів"},
+    }  # fmt: skip
+    purchase = {
+        "item_id": 9001, "item_name": "Намет", "quantity": 1, "price": "4900.00",
+        "price_with_discount": "4704.00", "item": {"article": "", "price_offer_id": "TENT-2"},
+    }  # fmt: skip
+    return {
+        "id": 812345678, "amount": "4900.00", "amount_with_discount": "4704.00", "status": 1,
+        "status_group": 1, "comment": "Без дзвінка", "user_phone": "380670000003",
+        "payment_type": "cash", "payment_type_name": "Готівка", "delivery": delivery,
+        "purchases": [purchase], **changes,
+    }  # fmt: skip
+
+
+def found(*orders: dict[str, Any], pages: int = 1) -> dict[str, Any]:
+    return {"success": True, "content": {"orders": list(orders), "_meta": {"pageCount": pages}}}
+
+
+async def test_an_order_of_rozetka(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    stub.reply(found(rozetka_order()))
+    (order,) = (await rozetka.orders(None, None)).rows
+    assert (order.first_name, order.last_name, order.phone) == ("Іван", "Мельник", "380670000003")
+    assert (order.branch_ref, order.cash_on_delivery) == ("lviv-5", True)
+    assert order.delivery_text == "Нова Пошта, Львів, вул. Зелена, №5"
+    assert (order.lines[0].sku, order.lines[0].price, order.total) == (
+        "TENT-2",
+        Decimal("4704.00"),
+        Decimal("4704.00"),
+    )
+    login, search = stub.requests
+    assert base64.b64decode(login.json["password"]).decode() == "pass word"
+    assert search.headers["authorization"] == "Bearer t1"
+
+
+async def test_open_orders_first_then_the_cancelled_ones(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    stub.reply(found(rozetka_order(), pages=2))
+    stub.reply(found(rozetka_order(), pages=2))
+    stub.reply(found(rozetka_order(status_group=3)))
+    pages = []
+    after = None
+    while True:
+        page = await rozetka.orders(None, after)
+        pages.append(page)
+        if (after := page.next_id) is None:
+            break
+    assert [page.rows[0].cancelled for page in pages] == [False, False, True]
+    _, to_send, _, cancelled = (request.query for request in stub.requests)
+    assert (to_send["type"], to_send["ttn"]) == (["1"], ["0"])
+    # An order of last month can be cancelled today.
+    assert (cancelled["type"], cancelled["status_updated_from"]) == (["3"], ["2026-12-21"])
+    assert not {"ttn", "created_from"} & cancelled.keys()
+
+
+async def test_one_odd_order_does_not_hold_up_the_others(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    stub.reply(found(rozetka_order(id=1, amount="багато"), rozetka_order(id=2)))
+    page = await rozetka.orders(None, None)
+    assert [order.id for order in page.rows] == ["2"]
+    assert page.unreadable == {"1": "unexpected: amount"}
+
+
+async def test_a_waybill_says_that_an_order_is_sent(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    stub.reply(found(rozetka_order(ttn=""), rozetka_order(ttn="20450000000001")))
+    assert [order.is_sent for order in (await rozetka.orders(None, None)).rows] == [False, True]
+
+
+async def test_payment_that_is_not_clear_stays_not_clear(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    odd = rozetka_order(payment_type="installments", payment_type_name="Частинами")
+    stub.reply(found(odd))
+    (order,) = (await rozetka.orders(None, None)).rows
+    assert (order.cash_on_delivery, order.payment_text) == (None, "Частинами")
+
+
+async def test_an_expired_token_is_renewed_once(rozetka: Rozetka, stub: HttpStub) -> None:
+    expired = {"success": False, "errors": {"message": "incorrect_access_token", "code": 1020}}
+    signed_in(stub, "old")
+    stub.reply(found())
+    await rozetka.orders(None, None)
+    stub.reply(expired)
+    signed_in(stub, "new")
+    stub.reply(found())
+    await rozetka.orders(None, None)
+    assert stub.requests[-1].headers["authorization"] == "Bearer new"
+    stub.reply(expired)
+    signed_in(stub, "newer")
+    stub.reply(expired)
+    with pytest.raises(Unavailable, match="a new token was refused"):
+        await rozetka.orders(None, None)
+
+
+async def test_a_wrong_password_can_be_repaired(rozetka: Rozetka, stub: HttpStub) -> None:
+    stub.reply({"success": False, "errors": {"code": 1020}})
+    with pytest.raises(Unavailable, match="login or the password"):
+        await rozetka.orders(None, None)
+
+
+def standing(status: int, *possible: int) -> dict[str, Any]:
+    steps = [{"parent_id": status, "child_id": child} for child in possible]
+    return {"success": True, "content": {"id": 5, "status": status, "status_available": steps}}
+
+
+async def test_an_order_moves_only_where_rozetka_lets_it(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    stub.reply(standing(1, 26, 18))
+    stub.reply({"success": True, "content": {}})
+    await rozetka.accept("5")
+    assert stub.requests[-1].json == {"status": 26}
+    stub.reply(standing(2, 3, 42))
+    stub.reply({"success": True, "content": {}})
+    await rozetka.ship("5", "20450000000001")
+    assert stub.requests[-1].json == {"status": 3, "ttn": "20450000000001"}
+    stub.reply(standing(2, 3, 16))
+    stub.reply({"success": True, "content": {}})
+    await rozetka.cancel("5", CancelReason.NO_STOCK)
+    assert stub.requests[-1].json == {"status": 16}
+    stub.reply(standing(3))
+    await rozetka.ship("5", "20450000000001")
+    assert stub.requests[-1].method == "GET", "it is there already"
+    stub.reply(standing(6))
+    with pytest.raises(Refused, match="order 5 cannot go from 6"):
+        await rozetka.accept("5")
+
+
+async def test_prices_that_rozetka_refuses(rozetka: Rozetka, stub: HttpStub) -> None:
+    signed_in(stub)
+    reasons = {"9002": {"reason": [{"id": 1, "value": ["Ціна зросла занадто"]}]}}
+    stub.reply({"success": False, "errors": reasons})
+    outcomes = await rozetka.update_listings(LISTINGS)
+    assert [outcome.problem for outcome in outcomes] == [None, "Ціна зросла занадто"]
+    assert stub.requests[-1].json["items"][0] == {
+        "item_rz_id": 9001,
+        "price": 4704.0,
+        "stock_quantity": 4,
+    }
+    stub.reply({"success": True, "content": None})
+    assert all(not outcome.problem for outcome in await rozetka.update_listings(LISTINGS))
+    stub.reply({"success": False, "errors": {"code": 1005, "description": "Забагато товарів"}})
+    with pytest.raises(Refused, match="1005 Забагато товарів"):
+        await rozetka.update_listings(LISTINGS)
+
+
+async def test_a_code_that_cannot_be_rozetkas_holds_up_nobody(
+    rozetka: Rozetka, stub: HttpStub
+) -> None:
+    odd = Listing(id=3, external_id="TENT-2", price=Decimal(1), quantity=1)
+    outcomes = await rozetka.update_listings([odd])
+    assert not stub.requests
+    signed_in(stub)
+    stub.reply({"success": True, "content": None})
+    outcomes = await rozetka.update_listings([LISTINGS[0], odd])
+    assert [outcome.problem for outcome in outcomes] == [
+        None,
+        "Код товару на Rozetka складається лише з цифр",
+    ]
+    assert [item["item_rz_id"] for item in stub.requests[-1].json["items"]] == [9001]
