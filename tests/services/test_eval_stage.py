@@ -11,6 +11,8 @@ from commerce_hub.contracts import Author, Handler, HandoffReason
 from commerce_hub.errors import HubError, Refused, Unavailable
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.store.database import Database
+from evals.cases import dialogues
+from evals.grading import problems
 from evals.stage import NOON, BudgetSpentError, Stage
 from tests.fakes import FakeEmbedder, Puppet
 
@@ -30,6 +32,14 @@ async def test_a_dialogue_goes_through_the_whole_hub(stage: Stage) -> None:
     assert (played.handler, played.reason) == (Handler.WAITING, HandoffReason.ASKED_FOR_PERSON)
     assert len(played.turns) == 2
     assert played.lines[0].created_at == NOON
+
+
+async def test_an_order_on_the_screen_is_seen_by_the_graders(stage: Stage) -> None:
+    case = next(case for case in dialogues() if case.id == "order-in-one-message")
+    played = await stage.play(
+        ["Беру TENT-K2-GRN, Олена Коваленко, 067 123 45 67, Львів, відділення 5, при отриманні"]
+    )
+    assert problems(case, played) == []
 
 
 @pytest.mark.parametrize("trouble", [Unavailable("embeddings: 503"), Refused("embeddings: 404")])

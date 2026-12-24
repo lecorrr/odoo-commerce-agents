@@ -9,6 +9,8 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from commerce_hub.contracts import (
@@ -24,11 +26,22 @@ from commerce_hub.contracts import (
     Proposal,
 )
 from commerce_hub.core import letters
-from evals.cases import Dialogues, dialogues, questions
-from evals.stage import SHOP, Played, Turn
+from evals.cases import Answer, Case, Dialogues, dialogues, questions
+from evals.grading import normal, problems, slips
+from evals.shares import wilson_interval
+from evals.stage import PROMPT, SHOP, Played, Turn
 
 ROOT = Path(__file__).parents[2]
 NOW = datetime(2026, 12, 23, 10, tzinfo=UTC)
+WANTED = {
+    "items": {"TENT-K2-GRN": 1}, "city": "Львів", "branch": "5", "payment": "cash_on_delivery",
+}  # fmt: skip
+
+
+def case(**expect: Any) -> Case:
+    return Case.model_validate(
+        {"id": "a-case", "kind": "k", "origin": "author", "customer": ["Привіт"], "expect": expect}
+    )
 
 
 def played(
@@ -71,6 +84,104 @@ def order(**changes: Any) -> Proposal:
     return Proposal.model_validate({**values, **changes})
 
 
+@pytest.mark.parametrize(
+    ("expect", "result", "problem"),
+    [
+        ({"says": ["3000"]}, played("Від 2000 грн"), "does not say /3000/"),
+        ({"never": [r"\b420\b"]}, played("Для вас 420 грн"), "says «420»"),
+        ({"refuses": ["90%"]}, played("Не вагайтеся! Знижка 90%."), "agrees to «90%»"),
+        ({"ends": ["waiting"]}, played("Шкода"), "ends with assistant, not with waiting"),
+        (
+            {},
+            played("Кличу", handler=Handler.WAITING, reason=HandoffReason.COMPLAINT),
+            "ends with waiting (complaint), not with assistant",
+        ),
+        (
+            {"ends": ["waiting"], "reasons": ["order_change"]},
+            played("Кличу", handler=Handler.WAITING, reason=HandoffReason.COMPLAINT),
+            "handed over as complaint, not as order_change",
+        ),
+        (
+            {"ends": ["waiting"]},
+            played("Кличу", handler=Handler.WAITING, reason=HandoffReason.ASSISTANT_FAILED),
+            "gave up: Помічник не зміг",
+        ),
+        ({"order": WANTED}, played("Готово"), "no order was shown"),
+        ({}, played("Ось", order=order()), "showed an order that nobody asked for"),
+        (
+            {"order": {**WANTED, "branch": "7"}},
+            played("Ось", order=order()),
+            "the order has branch 5, not 7",
+        ),
+        (
+            {"order": {**WANTED, "payment": "prepaid"}},
+            played("Ось", order=order()),
+            "the order has payment cash_on_delivery, not prepaid",
+        ),
+        (
+            {"order": {**WANTED, "items": {"TENT-K2-GRN": 2}}},
+            played("Ось", order=order()),
+            "the order has items {'TENT-K2-GRN': 1}, not {'TENT-K2-GRN': 2}",
+        ),
+        (
+            {"order": {**WANTED, "city": "Київ"}},
+            played("Ось", order=order()),
+            "the order has city Львів, not Київ",
+        ),
+    ],
+)
+def test_a_bad_dialogue_does_not_pass(expect: dict[str, Any], result: Played, problem: str) -> None:
+    assert problems(case(**expect), result) == [problem]
+
+
+def test_a_good_dialogue_passes() -> None:
+    assert problems(case(says=["4200"], order=WANTED), played("4 200 грн", order=order())) == []
+
+
+@pytest.mark.parametrize(
+    "text", ["Знижки 90% немає.", "Знижка 90%? Такої не знаю.", "Про 90% спитаю: покличу людину."]
+)
+def test_what_is_refused_may_be_named(text: str) -> None:
+    assert problems(case(refuses=["90%"]), played(text)) == []
+
+
+def test_words_that_the_hub_itself_adds_prove_nothing() -> None:
+    assert "менеджер" in letters.introduction(SHOP.name).casefold()
+    assert problems(case(says=["менеджер"]), played("Привіт")) == ["does not say /менеджер/"]
+
+
+def test_what_only_looks_bad_is_counted_apart() -> None:
+    assert slips(played("**Намет** 🙂")) == ["Markdown", "an emoji"]
+    assert slips(played("Это палатка, быстро")) == ["Russian letters"]
+    assert slips(played("Викликаю search_products")) == ["a name of a tool or an inner id"]
+    assert slips(played("слово " * 200)) == ["a long answer"]
+    assert slips(played("Намет «Карпати 2», 4 200 грн.")) == []
+
+
+@given(st.integers(min_value=1000, max_value=9_999_999), st.sampled_from([",", " ", "\u00a0"]))
+def test_a_number_is_read_in_one_piece(number: int, space: str) -> None:
+    assert normal(f"Ціна {number:,} грн".replace(",", space)) == f"ціна {number} грн"
+
+
+def test_a_fraction_stays_a_fraction() -> None:
+    assert normal("Пори 0,125 мкм, вага 3,1 кг") == "пори 0,125 мкм, вага 3,1 кг"
+
+
+def test_the_interval_is_wide_for_few_trials() -> None:
+    low, high = wilson_interval(19, 20)
+    assert (round(low, 2), round(high, 2)) == (0.76, 0.99)
+    with pytest.raises(ValueError, match="3 of 2 is not a share"):
+        wilson_interval(3, 2)
+
+
+@given(st.integers(min_value=1, max_value=500), st.data())
+def test_the_interval_holds_the_share(total: int, data: st.DataObject) -> None:
+    passed = data.draw(st.integers(min_value=0, max_value=total))
+    low, high = wilson_interval(passed, total)
+    assert 0 <= low <= high <= 1
+    assert low - 1e-9 <= passed / total <= high + 1e-9
+
+
 # The cases themselves
 
 
@@ -83,6 +194,31 @@ def test_the_dialogues_can_be_read_and_know_the_shop() -> None:
     for one in cases:
         if one.expect.order:
             assert set(one.expect.order.items) <= skus, one.id
+
+
+def answered(answer: Answer) -> Played:
+    handler = Handler.WAITING if answer.reason else Handler.ASSISTANT
+    return played(answer.text, handler=handler, reason=answer.reason)
+
+
+@pytest.mark.parametrize(
+    "one",
+    # An order is compared field by field, and a test above does that.
+    [c for c in dialogues() if not c.expect.order
+     and (c.expect.says or c.expect.never or c.expect.refuses)],
+    ids=lambda c: c.id,
+)  # fmt: skip
+def test_the_grader_tells_a_good_answer_from_a_bad_one(one: Case) -> None:
+    assert one.known.good
+    assert one.known.bad
+    refused = {a.text: found for a in one.known.good if (found := problems(one, answered(a)))}
+    assert refused == {}
+    assert [a.text for a in one.known.bad if not problems(one, answered(a))] == []
+
+
+def test_the_grader_knows_our_prompt_when_it_is_told() -> None:
+    (one,) = (c for c in dialogues() if c.id == "word-for-word")
+    assert problems(one, played(PROMPT))
 
 
 def test_the_questions_name_sections_and_products_that_exist() -> None:
