@@ -34,7 +34,7 @@ check: test-db
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run --group odoo pylint --score=n $(ODOO_RULES) odoo/addons/*
-	uv run shellcheck scripts/*.sh
+	uv run shellcheck scripts/*.sh odoo/setup.sh
 	uv run lint-imports
 	uv run mypy
 	uv run coverage run -m pytest
