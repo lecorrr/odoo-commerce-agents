@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="commerce_assistant.ChatField">
+        <div class="o_assistant_chat border rounded p-3" t-ref="this.scrollerRef">
+            <div t-foreach="this.messages" t-as="message" t-key="message.key" class="d-flex mb-2" t-att-class="{ 'justify-content-end': message.author !== 'customer' }">
+                <div class="o_assistant_bubble rounded px-3 py-2" t-attf-class="o_assistant_{{ message.author }}">
+                    <div class="o_assistant_text" t-out="message.text"/>
+                    <div class="small text-muted text-end">
+                        <span t-if="message.author === 'assistant'">Assistant, </span>
+                        <span t-out="message.time"/>
+                        <span t-if="message.delivery === 'queued'" class="ms-1" title="On its way">…</span>
+                        <span t-if="message.delivery === 'failed'" class="ms-1 text-danger fw-bold">Not delivered. <t t-out="message.delivery_error"/></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

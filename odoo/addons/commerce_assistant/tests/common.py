@@ -1,5 +1,6 @@
 """A shop with two products, a carrier, an operator and a chat."""
 
+import uuid
 
 from odoo.tests import new_test_user
 
@@ -28,3 +29,27 @@ class AssistantCase(HubCase, NovaPoshtaCase):
         warehouse = cls.env["stock.warehouse"].search([("company_id", "=", cls.env.company.id)], limit=1)
         cls.env["stock.quant"]._update_available_quantity(product, warehouse.lot_stock_id, quantity)
         product.invalidate_recordset()
+
+    # What the hub sends
+
+    @classmethod
+    def message(cls, author="customer", text="Добрий день", delivery=None, **more):
+        delivery = delivery or ("received" if author == "customer" else "sent")
+        return {"id": str(uuid.uuid4()), "author": author, "text": text, "at": cls.utc(), "delivery": delivery, **more}
+
+    def sync(self, conversation=None, messages=(), **about):
+        """Report a conversation the way the hub does, and return its record."""
+        ref = conversation.hub_ref if conversation else str(uuid.uuid4())
+        revision = conversation.revision + 1 if conversation else 1
+        payload = {
+            "conversation": {
+                "id": ref, "channel": "telegram", "customer_name": "Олена", "state": "assistant", "revision": revision, **about,
+            },
+            "messages": list(messages),
+        }
+        result = self.env(user=self.hub_user)["assistant.conversation"].hub_sync(payload)
+        return self.env["assistant.conversation"].browse(result["id"])
+
+    def waiting(self, conversation=None, reason="complaint", at=None, **about):
+        handoff = {"reason": reason, "summary": "Намет прийшов з діркою", "at": at or self.utc()}
+        return self.sync(conversation, state="waiting", handoff=handoff, **about)

@@ -1,0 +1,26 @@
+.o_assistant_chat {
+    max-height: 40vh; // the reply and its button stay on the screen of a laptop
+    overflow-y: auto;
+
+    .o_assistant_bubble {
+        max-width: 75%;
+    }
+
+    // The text is shown as it was typed. It is never treated as HTML.
+    .o_assistant_text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .o_assistant_customer {
+        background-color: $o-gray-200;
+    }
+
+    .o_assistant_assistant {
+        background-color: rgba($o-success, 0.15);
+    }
+
+    .o_assistant_operator {
+        background-color: rgba($o-info, 0.2);
+    }
+}

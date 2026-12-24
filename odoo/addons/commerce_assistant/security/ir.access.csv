@@ -1,3 +1,5 @@
 id,name,model_id,group_id/id,operation,domain
+access_assistant_conversation_operator,assistant.conversation operator,assistant.conversation,group_operator,ru,
+access_assistant_message_operator,assistant.message operator,assistant.message,group_operator,r,
 access_assistant_article_operator,assistant.article operator,assistant.article,group_operator,r,
 access_assistant_article_editor,assistant.article editor,assistant.article,group_editor,cru,

@@ -11,7 +11,12 @@
     "data": [
         "security/commerce_assistant_groups.xml",
         "security/ir.access.csv",
+        "data/ir_cron.xml",
+        "views/assistant_conversation_views.xml",
         "views/assistant_article_views.xml",
         "views/menus.xml",
     ],
+    "assets": {
+        "web.assets_backend": ["commerce_assistant/static/src/**/*"],
+    },
 }
