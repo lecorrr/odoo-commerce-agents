@@ -1,0 +1,44 @@
+.drawing {
+  --steel: #a9b6b8;
+  --steel-dark: #7c8c8f;
+
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.drawing[data-tint="green"] {
+  --t: #5f8c5b;
+  --d: #40693f;
+  --l: #b3cda3;
+}
+
+.drawing[data-tint="orange"] {
+  --t: #e07a3f;
+  --d: #b65724;
+  --l: #f5c39d;
+}
+
+.drawing[data-tint="red"] {
+  --t: #c94a35;
+  --d: #963324;
+  --l: #eeab9b;
+}
+
+.drawing[data-tint="blue"] {
+  --t: #45769f;
+  --d: #2d5577;
+  --l: #a9c8df;
+}
+
+.drawing[data-tint="black"] {
+  --t: #46524e;
+  --d: #2b3532;
+  --l: #a3b0ab;
+}
+
+.drawing[data-tint="yellow"] {
+  --t: #dfab3f;
+  --d: #b07f1d;
+  --l: #f5dc9f;
+}
