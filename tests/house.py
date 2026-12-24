@@ -1,21 +1,46 @@
 """The whole hub on stand-ins and a real database, moved step by step by the test."""
 
+import time
 from importlib.resources import files
 from typing import Any
 from uuid import UUID, uuid4
 
 from commerce_hub.adapters.lemmas import UkrainianLemmatizer
+from commerce_hub.config import Settings
 from commerce_hub.contracts import Channel, Conversation, Incoming, Message
 from commerce_hub.core.prompt import Shop
 from commerce_hub.services.hub import Hub, Outside, Rules, build_hub
 from commerce_hub.services.office_events import Event
+from commerce_hub.services.storefront import Storefront
+from commerce_hub.services.webchat import WebChat
 from commerce_hub.store.database import Database
 from commerce_hub.store.signals import Signals
+from commerce_hub.wiring import App
 from tests.clock import Clock
 from tests.fakes import FakeEmbedder, FakeMarketplace, FakeNotifier, FakeOffice, FakeSender, Puppet
 
 PROMPT = (files("commerce_hub") / "prompts" / "assistant.uk.md").read_text(encoding="utf-8")
 SHOP = Shop("Небокрай", "https://nebokrai.example")
+SECRETS = {
+    "session_secret": "session-" + "s" * 32,
+    "automation_token": "automation-" + "a" * 32,
+    "odoo_webhook_secret": "odoo-" + "o" * 32,
+    "telegram_webhook_secret": "telegram-" + "t" * 32,
+    "meta_app_secret": "meta-app-secret",
+    "meta_verify_token": "meta-verify",
+    "onec_password": "onec-password-1",
+}
+SETTINGS: dict[str, Any] = {
+    **SECRETS,
+    "database_url": "postgresql://unused",
+    "odoo_url": "http://odoo",
+    "odoo_api_key": "key",
+    "telegram_bot_token": "1:token",
+    "meta_page_id": "1",
+    "meta_page_token": "page-token",
+    "meta_app_id": 77,
+    "onec_user": "1c",
+}
 
 
 class House:
@@ -56,6 +81,24 @@ class House:
             self.clock,
         )
         return self.hub
+
+    def app(self, **settings: Any) -> App:
+        """What the API and the worker are given when they start."""
+        return App(
+            settings=Settings.model_validate({**SETTINGS, **settings}),
+            database=self.database,
+            signals=self.signals,
+            hub=self.hub,
+            web_chat=WebChat(
+                self.database,
+                self.signals,
+                self.hub.intake,
+                self.clock,
+                secret=SECRETS["session_secret"],
+            ),
+            storefront=Storefront(self.database, self.office, time.monotonic),
+            checks={},
+        )
 
     async def customer(self, text: str = "", **more: Any) -> None:
         """The customer writes, and nothing answers yet."""
