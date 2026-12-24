@@ -10,5 +10,6 @@
     "data": [
         "security/ir.access.csv",
         "views/marketplace_listing_views.xml",
+        "views/sale_order_views.xml",
     ],
 }

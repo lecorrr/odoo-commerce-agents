@@ -1,0 +1,48 @@
+<odoo>
+    <record id="view_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.marketplace</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="not marketplace_note or state not in ('draft', 'sent')">
+                    <div><strong>Check before confirming</strong></div>
+                    <field name="marketplace_note"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="marketplace" invisible="not marketplace"/>
+                <field name="marketplace_order_ref" invisible="not marketplace"/>
+                <field name="marketplace_cancel_reason" invisible="not marketplace" readonly="state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter" model="ir.ui.view">
+        <field name="name">sale.order.search.marketplace</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="marketplace_order_ref"/>
+                <filter name="from_marketplace" string="From a marketplace" domain="[('marketplace', '!=', False)]"/>
+                <filter name="marketplace_to_check" string="From a marketplace, to check" domain="[('marketplace', '!=', False), ('state', 'in', ('draft', 'sent'))]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="marketplace_order_action" model="ir.actions.act_window">
+        <field name="name">Orders from marketplaces to check</field>
+        <field name="path">marketplace-orders-to-check</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('marketplace', '!=', False)]</field>
+        <field name="context">{'search_default_marketplace_to_check': 1, 'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to check</p>
+            <p>Orders of a marketplace that could not be confirmed at once wait here. Each says what is wrong with it.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_marketplace_order" name="Marketplace orders to check" parent="sale.sale_order_menu" action="marketplace_order_action" sequence="25"/>
+</odoo>
