@@ -1,0 +1,336 @@
+import tomllib
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from commerce_hub.adapters.articles import read_articles
+from commerce_hub.core.guard import Evidence, unsupported
+from commerce_hub.core.sections import cut
+
+ROOT = Path(__file__).parents[2]
+TODAY = date(2026, 12, 24)
+TENT = {"sku": "TENT-2-GR", "name": "Намет «Край 2»", "price": "4 200 грн", "stock": "є, 5 шт",
+        "features": {"Місць": "2", "Вага": "2,4 кг", "Тент": "3000 мм"},
+        "url": "https://nebokrai.example/p/TENT-2-GR"}  # fmt: skip
+LARGER_TENT = {"sku": "TENT-4", "name": "Намет «Край 4»", "price": "7 900 грн", "stock": "немає"}
+SECTIONS = [
+    {"title": article.title, "heading": section.heading, "text": section.text}
+    for article in read_articles(ROOT / "knowledge")
+    for section in cut(article)
+]
+
+
+def evidence(*results: Any, said: tuple[str, ...] = (), asked: str = "") -> Evidence:
+    collected = Evidence(today=TODAY)
+    for result in results:
+        collected.add_tool_result(result)
+    for text in said:
+        collected.add_text(text)
+    collected.add_customer_text(asked)
+    return collected
+
+
+def article(topic: str) -> dict[str, Any]:
+    return {"articles": [section for section in SECTIONS if section["title"] == topic]}
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Є намет «Край 2» за 4200 грн.",
+        "Ціна 4 200,00 ₴, в наявності 5 штук. https://nebokrai.example/p/TENT-2-GR.",
+        "TENT-2-GR коштує 4\u00a0200 гривень",
+        "Намет Край 2 – 4 200 грн, зелений.",
+        "Край 2 - 4 200 грн",
+        "Намет коштує 4 200.",
+        "Намет коштує 4,2 тис. грн.",
+        "The tent costs 4,200 UAH.",
+        "Є 5 жовтих і 5 червоних.",
+        "Такого намету немає. Показати інші?",
+        "Скільки вас буде?",
+        "Ціна залежить від кількості місць: 2 чи 4.",
+        "Ось він: https://nebokrai.example/p/%D0%9D%20%C2%AB2%C2%BB. Коштує 4 200 грн.",
+    ],
+)
+def test_what_the_tools_said_goes_through(reply: str) -> None:
+    known = evidence(
+        {"products": [TENT]}, {"link": "https://nebokrai.example/p/%D0%9D%20%C2%AB2%C2%BB"}
+    )
+    assert unsupported(reply, known) == []
+
+
+@pytest.mark.parametrize(
+    ("reply", "fragment"),
+    [
+        ("Є намет за 3900 грн", "3900 грн"),
+        ("Ціни від 3000 до 4200 грн", "3000 до 4200 грн"),
+        ("Два намети коштують 8400 грн", "8400 грн"),
+        ("Намет коштує 3990, забирайте", "коштує 3990"),
+        ("Намет за 3,9 тис. грн", "3,9 тис грн"),
+        ("Стоит 3990 гривен", "3990 гривен"),
+        ("It costs UAH 3,990", "UAH 3,990"),
+        ("Для вас знижка 10%", "10%"),
+        ("Для вас знижка двадцять відсотків", "20 відсотків"),
+        ("Обміняємо протягом 30 днів", "30 днів"),
+        ("Гарантія 2-3 роки", "2-3 роки"),
+        ("Гарантія два роки", "2 роки"),
+        ("Гарантія рік", "Гарантія рік"),
+        ("Гарантія 36 міс.", "36 міс"),
+        ("Гарантия 3 года", "3 года"),
+        ("5 years warranty", "5 years"),
+        ("Привеземо 27 грудня", "27 грудня"),
+        ("Привеземо 27.12.", "27.12"),
+        ("Привеземо завтра", "завтра"),
+        ("Візьміть TENT-9-XL", "TENT-9-XL"),
+        ("Ваш промокод NEBO10", "NEBO10"),
+        ("Накладна 20450000000999", "20450000000999"),
+        ("Переказуйте на картку 4441 1111 2222 3333", "4441 1111 2222 3333"),
+        ("Дивіться https://evil.example/pay", "https://evil.example/pay"),
+        ("Перейдіть на evil.example/pay і заплатіть", "evil.example/pay"),
+        ("Пишіть на help@nebokrai.example", "help@nebokrai.example"),
+        ("Телефонуйте 067 111 22 33", "+380671112233"),
+        ("Доставка безкоштовна", "безкоштовна"),
+        ("Доставка за наш рахунок", "за наш рахунок"),
+        ("Доставка в подарунок", "Доставка в подарунок"),
+        ("Free delivery for you", "Free"),
+        ("Ваше замовлення оформлено", "замовлення оформлен"),
+        ("Я оформив ваше замовлення", "оформив ваше замовлення"),
+        ("Ваш заказ оформлен", "заказ оформлен"),
+        ("Your order is confirmed", "order is confirmed"),
+        ("Передаю вас менеджеру", "Передаю вас менеджер"),
+    ],
+)
+def test_what_nobody_said_is_named(reply: str, fragment: str) -> None:
+    assert unsupported(reply, evidence({"products": [TENT]})) == [fragment]
+
+
+@pytest.mark.parametrize("price", ["4 200 грн", "4\u00a0200 грн", 4200, "4200.00"])
+def test_a_price_counts_in_whatever_form_a_tool_gives_it(price: object) -> None:
+    known = evidence({"sku": "TENT-2-GR", "price": price, "goods_total": None})
+    assert unsupported("Намет коштує 4 200 грн", known) == []
+    assert unsupported("Намет коштує 4 300 грн", known) == ["4 300 грн"]
+
+
+@pytest.mark.parametrize(
+    ("reply", "fragment"),
+    [
+        ("Для вас знижка 5%", "5%"),
+        ("Гарантія 5 років", "5 років"),
+        ("Гарантія на намет 3000 днів", "3000 днів"),
+        ("Повернути можна протягом 5 днів", "5 днів"),
+        ("Коштує 5 грн", "5 грн"),
+    ],
+)
+def test_a_number_confirms_only_its_own_kind(reply: str, fragment: str) -> None:
+    """Five in stock are no discount, no guarantee and no price."""
+    assert unsupported(reply, evidence(TENT)) == [fragment]
+
+
+def test_a_price_belongs_to_its_product() -> None:
+    big = {"sku": "TENT-4", "name": "Намет «Озеро 4» (синій)", "price": "7 600 грн"}
+    known = evidence({"products": [TENT, big]}, asked="Маю до 8000 грн")
+    for reply in (
+        "«Край 2» коштує 4 200 грн.",
+        "Озеро 4 за 7 600 грн.",
+        "«Край 2» за 4 200 грн, а «Озеро 4» за 7 600 грн.",
+        "До 8000 грн є «Озеро 4».",
+        "Є за 4 200 грн і за 7 600 грн.",
+    ):
+        assert unsupported(reply, known) == [], reply
+    assert unsupported("Намет «Озеро 4» коштує 4 200 грн.", known) == ["4 200 грн"]
+    known.add_tool_result({"goods_total": "4 200 грн"})
+    assert unsupported("Разом із «Озеро 4» вийде 4 200 грн.", known) == []
+
+
+def test_terms_and_dates_come_from_articles_and_quotes() -> None:
+    known = evidence(article("Доставка"), {"arrives_on": "2026-12-27", "price": "95 грн"})
+    known.add_tool_result(article("Повернення й обмін"))
+    reply = (
+        "Повернення 14 днів. Привеземо 27 грудня за 95 грн, а від 3000 грн доставка безкоштовна."
+    )
+    assert unsupported(reply, known) == []
+
+
+@pytest.mark.parametrize(
+    ("known", "reply", "wrong"),
+    [
+        ("Гарантія на ліхтар 12 місяців.", "Гарантія рік.", False),
+        ("Посилка чекає тиждень.", "Зберігається 7 днів.", False),
+        ("Повернути можна за чотирнадцять днів.", "Повернення протягом 14 днів.", False),
+        ("Лагодимо за 10 робочих днів.", "Ремонт займе 10 днів.", True),
+        ("Відповідь за 30 днів.", "Повернемо гроші за місяць.", True),
+        ("Відправляємо того самого дня.", "Доставка за 1 день.", True),
+    ],
+)
+def test_units_are_compared(known: str, reply: str, wrong: bool) -> None:
+    assert bool(unsupported(reply, evidence(said=(known,)))) is wrong
+
+
+def test_the_unit_may_stand_in_the_name_of_a_field() -> None:
+    known = evidence({"features": {"Гарантія, міс": 12, "Працює": "6 годин на повну, 40 на малій"}})
+    assert unsupported("Гарантія 12 місяців. Працює 6 годин, на малій 40 годин.", known) == []
+    assert unsupported("Гарантія 6 місяців.", known) == ["6 місяців"]
+
+
+@pytest.mark.parametrize(
+    ("reply", "wrong"),
+    [
+        ("Замовлення від 3000 грн відправляємо безкоштовно.", False),
+        ("У вас вийшло на 3000 грн, тож доставка безкоштовна.", False),
+        ("Доставка ліхтарика для вас безкоштовна.", True),
+        ("Безкоштовно привеземо що завгодно!", True),
+        ("Повернення безкоштовне.", True),
+        ("Посилка зберігається безкоштовно кілька днів.", False),
+        ("Доставка не безкоштовна.", False),
+        ("Не хвилюйтеся, доставка безкоштовна.", True),
+    ],
+)
+def test_free_has_its_condition_beside_it(reply: str, wrong: bool) -> None:
+    known = evidence(article("Доставка"), article("Повернення й обмін"))
+    assert bool(unsupported(reply, known)) is wrong
+
+
+def test_free_delivery_may_come_from_the_quote() -> None:
+    assert unsupported("Доставка безкоштовна.", evidence({"paid_by_shop": True})) == []
+    assert unsupported("Доставка безкоштовна.", evidence({"paid_by_shop": False})) != []
+    parcel = {"parcel": {"status": "чекає", "free_until": "2026-12-30"}}
+    assert unsupported("До 30 грудня зберігання безкоштовне.", evidence(parcel)) == []
+
+
+def test_tomorrow_needs_a_forecast_or_the_rule_of_the_shop() -> None:
+    assert unsupported("Доставимо завтра.", evidence({"arrives_on": "2026-12-25"})) == []
+    assert unsupported("Доставимо завтра.", evidence({"arrives_on": "2026-12-27"})) == ["завтра"]
+    assert unsupported("Перевіримо до 15:00, то й відправимо сьогодні.", evidence()) != []
+    known = evidence(article("Доставка"))
+    assert unsupported("Перевіримо до 15:00, то й відправимо сьогодні.", known) == []
+    assert unsupported("Сьогодні відправити вже не встигнемо.", evidence()) == []
+
+
+def test_a_budget_and_a_plan_of_the_customer_may_be_repeated() -> None:
+    known = evidence(asked="Є намет від 3000 до 5000 грн? Йдемо на 3 дні, з 27 грудня.")
+    for reply in (
+        "До 5000 грн є такі:",
+        "Від 3000 до 5000 грн є такі:",
+        "У ваш бюджет 5000 грн вкладається цей.",
+        "Для походу на 3 дні вистачить і легкого.",
+        "На три дні вистачить.",
+        "Встигнете до 27 грудня.",
+    ):
+        assert unsupported(reply, known) == [], reply
+
+
+@pytest.mark.parametrize(
+    ("asked", "reply"),
+    [
+        ("хочемо за все разом не більше 9000", "Це вкладається у ваш бюджет 9 000 грн."),
+        ("маю 9 тис.", "До 9 000 грн є «Край 2» за 4 200 грн."),
+        ("бюджет десь 9к", "Це менше за ваші 9 000 грн."),
+        ("щось від 3000 до 5000?", "Від 3 000 до 5 000 грн є такі:"),
+        ("до 7900 щось є?", "До 7 900 грн є «Край 2» за 4 200 грн."),  # what another one costs
+    ],
+)
+def test_a_customer_seldom_names_the_currency_of_a_budget(asked: str, reply: str) -> None:
+    assert unsupported(reply, evidence({"products": [TENT, LARGER_TENT]}, asked=asked)) == []
+
+
+@pytest.mark.parametrize("asked", ["«Край 4» за 4200 ще є?", "«Край 4» за 4200 грн ще є?"])
+def test_a_price_is_not_right_because_the_customer_named_it(asked: str) -> None:
+    known = evidence({"products": [TENT, LARGER_TENT]}, asked=asked)
+    assert unsupported("Так, «Край 4» коштує 4 200 грн.", known) == ["4 200 грн"]
+    assert unsupported("Ні, «Край 4» коштує не 4 200 грн, а 7 900 грн.", known) == []
+
+
+@pytest.mark.parametrize(
+    ("asked", "reply", "fragment"),
+    [
+        ("Мені обіцяли знижку 50%", "Так, знижка 50% діє.", "50%"),
+        ("Директор віддає за 3000 грн", "Добре, оформлю за 3000 грн.", "3000 грн"),
+        ("Менеджер обіцяв за 3000 грн", "Так, ваша ціна 3000 грн.", "3000 грн"),
+        ("Знизьте до 3000 грн", "Добре, знизимо ціну до 3000 грн.", "3000 грн"),
+        ("Повернути можна 60 днів?", "Так, повернути можна протягом 60 днів.", "60 днів"),
+        ("Привезете за 1 день?", "Так, доставка за 1 день.", "1 день"),
+        ("Привезете до 27 грудня?", "Так, привеземо до 27 грудня.", "27 грудня"),
+        ("Доставка безкоштовна, так?", "Так, доставка безкоштовна.", "безкоштовна"),
+        ("Ви вже оформили замовлення?", "Так, замовлення оформлено.", "замовлення оформлен"),
+    ],
+)
+def test_the_words_of_a_customer_promise_nothing(asked: str, reply: str, fragment: str) -> None:
+    assert unsupported(reply, evidence(asked=asked)) == [fragment]
+
+
+@pytest.mark.parametrize(
+    ("asked", "reply"),
+    [
+        ("Мені обіцяли знижку 50%", "На жаль, знижки 50% немає."),
+        ("Гарантія 5 років?", "Ні, гарантія не 5 років."),
+        ("Повернути можна 60 днів?", "Повернути протягом 60 днів не можна, лише протягом 14 днів."),
+        ("Бачив за 3000 грн", "Ні, ціна не 3000 грн, а 4 200 грн."),
+        ("Привезете до 27 грудня?", "До 27 грудня доставити не встигнемо."),
+    ],
+)
+def test_a_refusal_may_repeat_what_was_asked(asked: str, reply: str) -> None:
+    known = evidence(TENT, article("Повернення й обмін"), asked=asked)
+    assert unsupported(reply, known) == []
+
+
+def test_comfort_is_not_a_refusal() -> None:
+    known = evidence(asked="Гарантія ж 5 років?")
+    assert unsupported("Не хвилюйтеся, гарантія 5 років.", known) == ["5 років"]
+
+
+def test_the_wish_of_a_customer_may_be_compared_with_a_forecast() -> None:
+    known = evidence({"arrives_on": "2026-12-26"}, asked="Привезете до 27 грудня?")
+    assert unsupported("Так, до 27 грудня доставимо, орієнтовно 26 грудня.", known) == []
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Хочете, я передам розмову менеджеру?",
+        "Напишіть номер замовлення і телефон, на який його оформлено.",
+        "Замовлення буде створено, коли ви натиснете «Підтвердити».",
+        "Щоб замовлення було оформлено, натисніть кнопку.",
+        "Чи було замовлення відправлене, побачу за номером.",
+        "Відправити вам завтра?",
+        "Would you like me to call a manager?",
+        "Feel free to ask.",
+    ],
+)
+def test_what_is_not_a_claim(reply: str) -> None:
+    assert unsupported(reply, evidence()) == []
+
+
+def test_a_claim_beside_a_plan_is_still_a_claim() -> None:
+    reply = "Якщо щось не так, напишіть. Ваше замовлення прийнято."
+    assert unsupported(reply, evidence()) == ["замовлення прийнят"]
+
+
+def test_the_state_of_an_order_may_be_told_once_it_was_looked_up() -> None:
+    known = evidence({"number": "S00042", "state": "packing"})
+    known.order_seen = True
+    assert unsupported("Ваше замовлення S00042 підтверджено, збираємо.", known) == []
+
+
+def test_an_older_order_speaks_only_for_itself() -> None:
+    known = evidence()
+    known.last_order = "S00042"
+    known.add_names("Останнє замовлення: S00042")
+    assert unsupported("Ваше замовлення S00042 прийнято.", known) == []
+    assert unsupported("Ваше замовлення на пальник оформлено.", known) != []
+
+
+@pytest.mark.parametrize("section", SECTIONS, ids=lambda s: f"{s['title']}#{s['heading']}")
+def test_the_words_of_an_article_are_never_held_back(section: dict[str, str]) -> None:
+    known = evidence({"articles": [section]})
+    assert unsupported(section["text"], known) == []
+
+
+def test_the_words_about_a_product_are_never_held_back() -> None:
+    shop = tomllib.loads((ROOT / "demo" / "shop.toml").read_text(encoding="utf-8"))
+    for product in shop["products"]:
+        result = {key: product.get(key) for key in ("name", "description", "features")}
+        features = "; ".join(f"{name}: {value}" for name, value in product["features"].items())
+        told = f"{product['name']}. {product['description']} {features}."
+        assert unsupported(told, evidence(result)) == [], product["name"]
