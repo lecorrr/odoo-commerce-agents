@@ -1,6 +1,138 @@
 # odoo-commerce-agents
 
-An AI assistant for an online shop on Odoo or KeyCRM. It answers in the chat of the website, in
-Telegram, Instagram and Facebook Messenger, takes orders and hands over to people.
+[![ci](https://github.com/lecorrr/odoo-commerce-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/lecorrr/odoo-commerce-agents/actions/workflows/ci.yml)
 
-Work in progress. `make install`, then `make check`.
+[Українською](README.uk.md)
+
+An AI assistant that sells and helps for a Ukrainian online shop, and the automation behind it. It
+answers customers on the website, in Telegram, Instagram and Facebook Messenger from the shop's own
+data, and puts their orders together. People approve the orders in Odoo, which sends the parcels with
+Nova Poshta. Orders from Rozetka and Prom and the exchange with 1C go through the same Odoo, and n8n
+does what has to happen by the clock. The shop, Nebokrai, is invented: 28 pieces of camping gear, ten
+articles with its rules, and stand-ins for every service that needs an account.
+
+```mermaid
+flowchart LR
+  customer(("Customers")) <--> web
+  customer <--> messengers["Telegram, Instagram,<br/>Facebook Messenger"] <--> hub
+  customer <--> markets["Rozetka, Prom"] <--> hub
+  onec["1C"] <--> hub
+  subgraph server["One server"]
+    web["Website with a chat<br/>Next.js"] <--> hub["The hub<br/>FastAPI and a worker"]
+    hub <--> db[("PostgreSQL: conversations,<br/>queue, search by words<br/>and meaning")]
+    hub <--> odoo["Odoo 20<br/>and five modules"]
+    n8n["n8n<br/>seven workflows"] <--> odoo
+    n8n -- "reminders" --> hub
+    web -- "a form" --> n8n
+  end
+  hub <--> model["Claude, OpenAI<br/>or a model of your own"]
+  odoo <--> post["Nova Poshta"]
+  odoo <--> team(("The shop's<br/>people"))
+  hub -- "what needs them" --> n8n -- "Telegram" --> team
+```
+
+## What it does
+
+| When | What happens |
+|---|---|
+| A customer asks something | The assistant searches the shop's products and articles, asks Odoo for the price and the stock at that moment, and answers in two or three sentences. What the shop's data does not say, it does not say either, and offers a person |
+| It gets a number wrong | Code reads every answer before the customer does. A price, a term, a code, a link or a phone number that came from nowhere sends the answer back to the model, and the second time a person gets the chat |
+| A customer wants to order | The assistant collects the items, the name, the phone and the branch of Nova Poshta. Code counts the total and shows it with two buttons. Only the customer's own «Підтвердити» makes the order, and only a person in Odoo approves it |
+| They want a person, complain, or ask for something unknown | The chat waits in Odoo with a summary. Somebody answers there, and the customer reads it where they wrote. If nobody does within 15 working minutes, the team hears about it in Telegram |
+| An order is sent | Odoo makes the waybill and follows the parcel. The customer gets its number in the chat, hears when it has arrived, and is reminded when they do not collect it |
+| An order comes from Rozetka or Prom | It is in Odoo within a minute, with the stock reserved. If something in it is odd, it waits for a person, and the team hears of it in Telegram. The marketplace hears that it was accepted, and later the number of the parcel. Prices and stock go there by themselves |
+| 1C keeps the books | It sends products, prices and stock over its standard exchange with a website, and takes the orders back |
+| The clock strikes | n8n writes the morning's numbers to the team, lists what runs out within a week, reminds of parcels that nobody collects, and asks for a review a week after a parcel was collected |
+| Odoo, the model or a messenger is away | Work waits in a queue and goes on by itself. Customers still get answers about delivery or returns, and questions that need the missing part go to a person |
+| The shop has KeyCRM and no Odoo | The same assistant takes products, prices and stock from there, and leaves orders and cards for the managers |
+
+A customer chooses a tent on the website and orders it. The answers are those of a small model that
+ran on a processor without a graphics card:
+
+![The website with the chat: a question about a tent, the answer, and the order with two buttons](docs/images/chat.png)
+
+The same shop from the other side. A chat that was handed over, in Odoo, with the assistant's summary
+and the place to answer:
+
+![A chat in Odoo: the summary, the conversation and the field for the reply](docs/images/desk.png)
+
+## See it work
+
+You need Docker with 4 GB of free memory and 10 GB of disk, and no accounts:
+
+```bash
+make demo
+```
+
+The first time it downloads and builds for some minutes. Then it prints four addresses with their
+passwords: the website, Odoo, n8n, and the sandbox. The sandbox is a page that plays everything
+outside: the customer's phone with Telegram and Instagram, the marketplaces, and the road of a parcel.
+
+A way through all of it:
+
+1. In the sandbox write to the shop in Telegram: `Який намет узяти на двох?`
+2. Order it: `беру TENT-K2-GRN, Олена Коваль 0671234567, Львів, відділення 5, при отриманні`, and
+   press «Підтвердити».
+3. In Odoo open «Помічник → Замовлення на перевірку», approve the order and validate its delivery. The
+   number of the parcel comes to the chat.
+4. In the sandbox move the parcel along and see what the customer reads.
+5. Write `покличте менеджера`, and answer from Odoo.
+
+`make demo-keycrm` turns it into a shop that has KeyCRM and no Odoo: orders appear on the page of the
+sandbox, and so does a card for each customer who wants a person. `make demo` turns it back.
+
+Without a key the answers come from a stand-in that knows a few phrases and understands nothing. For
+Claude put two lines into `.env` and run `make up`:
+
+```
+LLM_PROVIDER=claude
+ANTHROPIC_API_KEY=...
+```
+
+The search then goes by words only. For the search by meaning, for OpenAI or for a model on your own
+machine see [GO_LIVE.md](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
+`make down` stops the shop, and `make purge` removes everything it took from the disk.
+
+## How it is checked
+
+| Part | Checked against |
+|---|---|
+| The Odoo modules | A real Odoo 20: 139 tests, each module on a database of its own |
+| The hub | A real PostgreSQL 18: over 900 tests of the rules, the queue, the adapters and the services, which run 97% of the code and its branches |
+| The whole shop | The running containers, 110 tests: from a message to a delivered parcel, orders from both marketplaces, an exchange with 1C, every call between the hub and Odoo, on the real Odoo and on its stand-in, and which addresses the internet reaches |
+| n8n | A real n8n 2.50 runs every workflow against the real Odoo |
+| The website | A real Chromium, as a computer and as a phone: the chat, an order, an answer from Odoo, an outage, and the rules of accessibility |
+| Telegram, Meta, Nova Poshta, Rozetka, Prom, KeyCRM and 1C | Stand-ins written from the published documentation, over real HTTP. They refuse, throttle and lose answers on purpose. **Not run on real accounts yet**: [ARCHITECTURE.md](ARCHITECTURE.md#what-is-assumed) lists what was assumed |
+| The answers | 99 questions to the search and 66 whole dialogues, a part of them kept away from every change. The right article reaches the model for 95 of the 99 questions. A small model on a processor passed 14 of the 17 dialogues that were kept away. Claude and OpenAI have not been measured yet: [evals](evals/README.md#3-what-came-out) |
+| Backups, upgrades and outages | Done with the running shop and timed: [backups](docs/runbooks/backup.md), [upgrades and the way back](docs/runbooks/upgrade.md), [when something is wrong](docs/runbooks/trouble.md) |
+
+To change it you need [uv](https://docs.astral.sh/uv/), Node 22 and pnpm (`corepack enable`) too. After
+`make install`, `make check` runs formatting, lint, import rules, strict types, the tests and a
+coverage floor for the hub and for the website. CI does the same, tests the Odoo modules, starts the
+whole shop, and sets up a copy of it from a backup.
+
+## Layout
+
+| Path | What is there |
+|---|---|
+| `src/commerce_hub/` | The hub: `core` (rules, no I/O), `adapters` (one file per outside system), `store` (PostgreSQL), `services`, `api`, and the assistant's `prompts` |
+| `odoo/addons/` | Five modules for Odoo: the desk for chats and the shop's articles, delivery by Nova Poshta, the marketplaces, 1C, and the link to the hub |
+| `n8n/` | Seven workflows, written by a script from readable parts |
+| `web/` | The website with the chat |
+| `src/sandbox/`, `demo/`, `knowledge/` | The stand-ins, the invented shop, and its articles |
+| `evals/` | Dialogues and questions that [measure the answers](evals/README.md), and the results |
+| `docs/` | [Going live](docs/GO_LIVE.md) step by step, the runbooks, and [a guide for the managers](docs/uk/managers.md) in Ukrainian |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the decisions, the threat model and how to extend it.
+
+## What is left
+
+- The first day on real accounts. [Going live](docs/GO_LIVE.md) says what each service asks for and in
+  which order to connect them.
+- The evals with Claude and with OpenAI, which need a key and a few dollars.
+- Photos and voice messages. The assistant asks the customer to say it in words, and in Odoo the
+  manager reads only that there was one.
+- Labels for parcels. They are printed in Nova Poshta's own account, by the number of the waybill.
+
+MIT licence; the Odoo modules are under LGPL-3, as Odoo is. Every person, customer and phone number
+here is invented.
