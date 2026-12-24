@@ -1,0 +1,284 @@
+"""What the hub does without being asked: copies, marketplaces, 1C, reminders, cleaning."""
+
+import asyncio
+from collections.abc import Sequence
+
+import pytest
+
+from commerce_hub.adapters.lemmas import UkrainianLemmatizer
+from commerce_hub.contracts import (
+    Article,
+    Page,
+)
+from commerce_hub.errors import Refused, Unavailable
+from commerce_hub.services.indexing import Indexing
+from commerce_hub.services.search import Search
+from commerce_hub.store.database import Database
+from tests.fakes import FakeEmbedder, FakeOffice, tent
+from tests.house import House
+
+PRODUCTS = frozenset({"index_products"})
+ARTICLES = frozenset({"index_articles"})
+
+
+async def run(house: House, kinds: frozenset[str]) -> None:
+    await house.everything_is_due()
+    assert await house.hub.queue.run_next(kinds)
+
+
+# The index
+
+
+def search(house: House, embedder: FakeEmbedder | None = None) -> Search:
+    return Search(house.database, house.outside["lemmatizer"], embedder)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("query", "first"),
+    [
+        ("намету на двох", "Намет «Край 2»"),  # another form of the word
+        ("намт край", "Намет «Край 2»"),  # a typo
+        ("доброго дня, а намети двумісні у вас є?", "Намет «Край 2»"),  # and one in a sentence
+        ("TENT-2-OR ще є?", "Намет «Край 2»"),
+        ("ґазовий", "Газовий балон 230 г"),
+        ("газ для пальника", "Газовий балон 230 г"),
+        ("а які є кольори?", "Намет «Край 2»"),  # the name of a feature
+        ("'; DROP TABLE products; --", None),
+        ("& | ! ( ) : * \\ '", None),
+        ("до", None),
+    ],
+)
+async def test_products_are_found_by_words(house: House, query: str, first: str | None) -> None:
+    groups = await search(house).products(query, 5)
+    assert (groups[0][0].name if groups else None) == first
+
+
+async def test_products_are_found_by_meaning(house: House) -> None:
+    class Synonyms(FakeEmbedder):
+        async def query(self, text: str) -> list[float]:
+            return await super().query("намет" if text == "палатка" else text)
+
+    assert await search(house).products("палатка", 5) == []
+    groups = await search(house, Synonyms()).products("палатка", 5)
+    assert groups[0][0].category == "Намети"
+
+
+async def test_variants_come_together_and_the_wanted_one_first(house: House) -> None:
+    assert [card.sku for card in await search(house).variants("tent-2-or")] == [
+        "TENT-2-OR",
+        "TENT-2-GR",
+    ]
+    assert await search(house).variants("TENT-99") == []
+
+
+async def test_an_answer_is_found_in_the_right_section(house: House) -> None:
+    (best, *_) = await search(house, FakeEmbedder()).articles("коли повернете гроші", 3)
+    assert (best.title, best.heading, best.text) == (
+        "Повернення",
+        "Гроші",
+        "Повертаємо за 3 дні.",
+    )
+
+
+async def test_articles_are_found_by_meaning_and_the_best_by_words_is_with_them(
+    house: House,
+) -> None:
+    question = "передумав, а рахунок уже є"
+
+    class Synonyms(FakeEmbedder):
+        async def query(self, text: str) -> list[float]:
+            return await super().query("повернути" if text == question else text)
+
+    house.build(embedder=FakeEmbedder())
+    await run(house, ARTICLES)
+    by_words = await search(house).articles(question, 1)
+    assert [(s.title, s.heading) for s in by_words] == [("Оплата", "")]
+    both = await search(house, Synonyms()).articles(question, 1)
+    assert [(s.title, s.heading) for s in both] == [("Повернення", ""), ("Оплата", "")]
+
+
+async def test_two_words_of_a_question_weigh_more_than_a_short_text(house: House) -> None:
+    text = """## Скільки коштує
+
+Замовлення від 3000 грн відправляємо безкоштовно, лишається тільки комісія за переказ, якщо платите
+при отриманні. Для менших діє тариф перевізника, він залежить від ваги, міста й відділення.
+
+## За кордон
+
+Ні."""
+    house.office.pages = [Page(rows=(), as_of="later")]
+    house.office.articles = [Article(id="delivery", title="Доставка", topic="delivery", text=text)]
+    async with house.database.transaction() as tx:
+        await tx.cursors.move("articles", "{}")
+    await run(house, ARTICLES)
+    found = await search(house).articles("Скільки коштує доставка?", 2)
+    assert [section.heading for section in found] == ["Скільки коштує", "За кордон"]
+
+
+async def test_an_article_without_an_embedding_yet_is_found_by_its_words(house: House) -> None:
+    found = await search(house, FakeEmbedder()).articles("оплатити за рахунком", 2)
+    assert found[0].title == "Оплата"
+
+
+async def test_a_product_that_is_gone_is_not_found(house: House) -> None:
+    gone = tent("TENT-2-GR", "зелений").model_copy(update={"active": False})
+    house.office.pages = [Page(rows=(gone,), as_of="later still")]
+    await run(house, PRODUCTS)
+    assert [card.sku for card in await search(house).variants("TENT-2-OR")] == ["TENT-2-OR"]
+
+
+async def test_a_long_catalogue_comes_page_by_page(house: House) -> None:
+    seen: list[tuple[str | None, str | None]] = []
+    pages = {
+        None: Page(rows=(tent("T-1", "синій"),), next_id="1", as_of="10:00"),
+        "1": Page(rows=(tent("T-2", "синій"),), next_id="2", as_of="10:01"),
+        "2": Page(rows=(tent("T-3", "синій"),), as_of="10:02"),
+    }
+
+    async def changed_cards(since: str | None, after: str | None) -> object:
+        seen.append((since, after))
+        return pages[after]
+
+    house.office.changed_cards = changed_cards  # type: ignore[assignment,method-assign]
+    for _ in range(4):
+        await run(house, PRODUCTS)
+    # The next round starts from the time of the first page: later pages may have missed changes.
+    assert seen == [("later", None), ("later", "1"), ("later", "2"), ("10:00", None)]
+    assert len(await search(house).variants("T-1")) == 5
+
+
+async def test_only_what_is_different_is_indexed_again(house: House) -> None:
+    """Every round looks back a few minutes, and KeyCRM always gives everything."""
+    embedder = FakeEmbedder()
+    house.build(embedder=embedder)
+    await run(house, ARTICLES)
+    await run(house, PRODUCTS)  # what the house was built with has its embeddings now
+    embedder.embedded.clear()
+    card = tent("T-1", "синій", group="9")
+    article = Article(id="new", title="Самовивіз", topic="delivery", text="Щодня до 19:00.")
+    for text in ("Щодня до 19:00.", "Щодня до 19:00.", "Щодня до 20:00."):
+        house.office.pages = [Page(rows=(card.model_copy(update={"description": text}),))]
+        house.office.articles = [article.model_copy(update={"text": text})]
+        async with house.database.transaction() as tx:
+            await tx.cursors.move("articles", "{}")
+        await run(house, PRODUCTS)
+        await run(house, ARTICLES)
+    assert len(embedder.embedded) == 4
+    gone = article.model_copy(update={"active": False})
+    house.office.articles = [gone]
+    async with house.database.transaction() as tx:
+        await tx.cursors.move("articles", "{}")
+    await run(house, ARTICLES)
+    async with house.database.transaction() as tx:
+        assert "new" not in {known.id for known in await tx.knowledge.articles()}
+
+
+async def test_another_model_reads_everything_again(house: House) -> None:
+    """Vectors of two models cannot be compared, and nothing would say why the search is so bad."""
+    seen = []
+    for name in ("one", "one", "another"):
+        embedder = FakeEmbedder(name)
+        house.build(embedder=embedder)
+        for _ in range(2):
+            await run(house, PRODUCTS)
+            await run(house, ARTICLES)
+        seen.append(len(embedder.embedded))
+    assert seen[1] == 0
+    assert seen[2] == len(house.office.cards) + 3, "and the three sections of the articles"
+
+
+async def test_the_copy_of_another_back_office_is_thrown_away(house: House) -> None:
+    """A shop that moves from KeyCRM to Odoo must not answer from the articles it had before."""
+    office = FakeOffice()
+    office.name = "another"
+    office.pages = [Page(rows=(tent("T-1", "синій", group="9"),), as_of="now")]
+    office.articles = [Article(id="1", title="Самовивіз", topic="delivery", text="До 19:00.")]
+    house.build(office=office, library=office)
+    for _ in range(2):  # the second time there is nothing to throw away
+        await run(house, PRODUCTS)
+        await run(house, ARTICLES)
+        async with house.database.transaction() as tx:
+            assert [card.sku for card in await tx.catalogue.all_active()] == ["T-1"]
+            assert [article.title for article in await tx.knowledge.articles()] == ["Самовивіз"]
+
+
+async def test_embeddings_that_were_missed_are_filled_in(house: House) -> None:
+    embedder = FakeEmbedder()
+    embedder.trouble += [Unavailable("embeddings: 503")] * 2
+    house.build(embedder=embedder)
+    house.office.pages = [Page(rows=(tent("T-1", "синій", group="9"),), as_of="later")]
+    await run(house, PRODUCTS)
+    async with house.database.transaction() as tx:
+        assert [card.sku for card in await tx.catalogue.without_embedding(10)] == ["T-1"]
+    await run(house, PRODUCTS)
+    async with house.database.transaction() as tx:
+        assert await tx.catalogue.without_embedding(10) == []
+
+
+class Stuck(FakeEmbedder):
+    """A server that answers so many requests and takes the next ones without a word."""
+
+    def __init__(self, answers: int = 0) -> None:
+        super().__init__()
+        self._answers = answers
+
+    async def documents(self, texts: Sequence[str]) -> list[list[float]]:
+        await self._wait()
+        return [await super(Stuck, self).query(text) for text in texts]
+
+    async def query(self, text: str) -> list[float]:
+        await self._wait()
+        return await super().query(text)
+
+    async def _wait(self) -> None:
+        if not self._answers:
+            await asyncio.Event().wait()
+        self._answers -= 1
+
+
+async def test_a_customer_does_not_wait_for_a_model_that_hangs(house: House) -> None:
+    lemmatizer = house.outside["lemmatizer"]
+    searching = Search(house.database, lemmatizer, Stuck(), patience_seconds=0.05)  # type: ignore[arg-type]
+    async with asyncio.timeout(5):
+        articles = await searching.articles("коли повернете гроші", 3)
+        products = await searching.products("намет", 5)
+    assert (articles[0].heading, products[0][0].category) == ("Гроші", "Намети")
+
+
+async def test_a_model_that_hangs_does_not_hide_the_shop(
+    database: Database, lemmatizer: UkrainianLemmatizer
+) -> None:
+    office = FakeOffice()
+    cards = tuple(tent(f"T-{number:02}", "синій", group=str(number)) for number in range(20))
+    office.pages = [Page(rows=cards, as_of="later")]
+
+    def indexing(embedder: FakeEmbedder) -> Indexing:
+        return Indexing(database, office, office, lemmatizer, embedder, patience_seconds=0.05)
+
+    async def bare() -> tuple[int, int]:
+        async with database.transaction() as tx:
+            products = await tx.catalogue.without_embedding(100)
+            return len(products), len(await tx.knowledge.without_embedding())
+
+    assert not await indexing(Stuck()).products()
+    await indexing(Stuck()).articles()
+    by_words = Search(database, lemmatizer, None)
+    assert len(await by_words.products("намет", 50)) == 20
+    assert [found.title for found in await by_words.articles("оплатити рахунок", 5)] == ["Оплата"]
+    assert await bare() == (20, 2)
+
+    # A slow one gets there too: what it has answered is kept, and the rest is asked for at once.
+    assert await indexing(Stuck(answers=1)).products()
+    assert await bare() == (4, 2)
+    assert not await indexing(FakeEmbedder()).products()
+    await indexing(FakeEmbedder()).articles()
+    assert await bare() == (0, 0)
+
+
+async def test_an_outage_never_stops_a_routine(house: House) -> None:
+    house.office.trouble += [Unavailable("Odoo: 502"), Refused("Odoo: 401")]
+    for _ in range(3):
+        await run(house, PRODUCTS)
+    assert ("index_products", "queued", 0) in {
+        (job["kind"], job["state"], job["attempts"]) for job in await house.jobs()
+    }

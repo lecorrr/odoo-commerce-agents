@@ -10,9 +10,11 @@ from datetime import UTC, datetime
 
 import pytest
 
+from commerce_hub.adapters.lemmas import UkrainianLemmatizer
 from commerce_hub.store.database import Database
 from evals.database import temporary_database
 from tests.clock import Clock
+from tests.house import House
 
 TABLES = (
     "conversations, messages, inbound_events, jobs, proposals, turns, products, articles,"
@@ -50,3 +52,17 @@ async def database(session_database: Database) -> AsyncIterator[Database]:
     yield session_database
     async with session_database.transaction() as tx:
         await tx.connection.execute(f"TRUNCATE {TABLES}")
+
+
+@pytest.fixture(scope="session")
+def lemmatizer() -> UkrainianLemmatizer:
+    return UkrainianLemmatizer()
+
+
+@pytest.fixture
+async def house(database: Database, clock: Clock, lemmatizer: UkrainianLemmatizer) -> House:
+    house = House(database, clock, lemmatizer)
+    await house.hub.queue.plan_routines()
+    while await house.hub.queue.run_next(frozenset({"index_products", "index_articles"})):
+        pass
+    return house

@@ -1,0 +1,66 @@
+"""The whole hub on stand-ins and a real database, moved step by step by the test."""
+
+from typing import Any
+
+from commerce_hub.adapters.lemmas import UkrainianLemmatizer
+from commerce_hub.services.hub import Hub, Outside, Rules, build_hub
+from commerce_hub.store.database import Database
+from commerce_hub.store.signals import Signals
+from tests.clock import Clock
+from tests.fakes import FakeEmbedder, FakeNotifier, FakeOffice
+
+
+class House:
+    def __init__(self, database: Database, clock: Clock, lemmatizer: UkrainianLemmatizer) -> None:
+        self.database = database
+        self.signals = Signals(database.url)
+        self.clock = clock
+        self.office = FakeOffice()
+        self.notifier = FakeNotifier()
+        self.outside = {
+            "office": self.office,
+            "library": self.office,
+            "lemmatizer": lemmatizer,
+            "embedder": FakeEmbedder(),
+            "notifier": self.notifier,
+        }
+        self.rules: dict[str, Any] = {}
+        self.hub = self.build()
+
+    def build(self, *, rules: dict[str, Any] | None = None, **outside: Any) -> Hub:
+        """Another hub on the same database, with something different about it."""
+        self.outside |= outside
+        self.rules |= rules or {}
+        self.hub = build_hub(
+            self.database,
+            self.signals,
+            Outside(**self.outside),  # type: ignore[arg-type]  # the names are the fields
+            Rules(**self.rules),
+        )
+        return self.hub
+
+    async def work(self, *kinds: str) -> int:
+        """Do all that waits, also what waits for its time, but not the routines."""
+        wanted = frozenset(kinds) or self.hub.queue.kinds - {
+            kind for kind in self.hub.queue.kinds if "_" in kind and kind.split("_")[0] in ROUTINES
+        } - {"housekeeping"}
+        done = 0
+        while True:
+            await self.everything_is_due()
+            if not await self.hub.queue.run_next(wanted):
+                return done
+            done += 1
+
+    async def everything_is_due(self) -> None:
+        async with self.database.transaction() as tx:
+            await tx.connection.execute("UPDATE jobs SET run_at = now() WHERE state = 'queued'")
+
+    async def jobs(self) -> list[dict[str, Any]]:
+        async with self.database.transaction() as tx:
+            cursor = await tx.connection.execute(
+                "SELECT kind, state, attempts, error FROM jobs ORDER BY id"
+            )
+            return await cursor.fetchall()
+
+
+ROUTINES = frozenset({"index", "orders", "listings"})
