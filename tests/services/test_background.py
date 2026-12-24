@@ -14,7 +14,7 @@ from commerce_hub.contracts import (
     MarketplaceOrder,
     Page,
 )
-from commerce_hub.errors import Refused, Unavailable
+from commerce_hub.errors import BadExchange, Refused, Unavailable
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.search import Search
 from commerce_hub.store.database import Database
@@ -421,3 +421,69 @@ async def test_a_full_batch_of_refused_prices_is_not_sent_in_a_loop(
             "SELECT run_at <= now() AS due FROM jobs WHERE kind = 'listings_prom'"
         )
         assert await cursor.fetchone() == {"due": comes_back_at_once}
+
+
+# 1C
+
+IMPORT = """<?xml version="1.0" encoding="UTF-8"?><КоммерческаяИнформация ВерсияСхемы="2.05">
+<Каталог><Товары><Товар><Ид>p1</Ид><Артикул>TENT-2</Артикул><Наименование>Намет</Наименование>
+</Товар></Товары></Каталог></КоммерческаяИнформация>""".encode()
+
+
+async def test_a_file_of_1c_goes_to_odoo(house: House) -> None:
+    onec = house.hub.onec
+    assert onec
+    house.office.onec_problems = ["p1: no price"]
+    await onec.upload("s1", "import.xml", IMPORT[:100])
+    await onec.upload("s1", "import.xml", IMPORT[100:])
+    assert (await onec.import_file("s1", "import.xml")).state == "uploading"
+    assert (await onec.import_file("s1", "import.xml")).state == "queued"
+    await house.work()
+    assert (await onec.import_file("s1", "import.xml")).state == "done"
+    ((kind, row),) = house.office.onec_rows
+    assert (kind, row["sku"]) == ("product", "TENT-2")
+    ((notice, title, details),) = house.notifier.notices
+    assert (notice, details["problems"]) == ("onec_problems", ["p1: no price"])
+    assert "не прийнято рядків: 1" in title
+
+
+async def test_1c_is_told_what_was_wrong_with_a_file(house: House) -> None:
+    onec = house.hub.onec
+    assert onec
+    await onec.upload("s1", "import.xml", b"<not xml")
+    await onec.import_file("s1", "import.xml")
+    await house.work()
+    file = await onec.import_file("s1", "import.xml")
+    assert file.state == "failed"
+    assert "XML" in (file.error or "")
+    with pytest.raises(BadExchange, match="was not uploaded"):
+        await onec.import_file("s1", "offers.xml")
+
+
+async def test_a_file_can_be_too_large(house: House, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("commerce_hub.services.onec.LARGEST_FILE", 1024 * 1024)
+    onec = house.hub.onec
+    assert onec
+    await onec.upload("s1", "import.xml", b"x" * 1024 * 1024)
+    with pytest.raises(BadExchange, match="larger than 1 MB"):
+        await onec.upload("s1", "import.xml", b"x")
+
+
+async def test_orders_count_as_taken_only_after_1c_says_so(house: House) -> None:
+    onec = house.hub.onec
+    assert onec
+    house.office.onec_documents = [
+        {
+            "id": 7, "number": "S00007", "date": "2026-12-24", "time": "12:00:00",
+            "currency": "UAH", "total": "4200.00", "cancelled": False,
+            "customer": {"id": 1, "name": "Олена Коваль", "phone": "+380671112233"},
+            "comment": "", "lines": [],
+        }
+    ]  # fmt: skip
+    assert "S00007" in (await onec.orders("s1")).decode()
+    assert house.office.onec_taken == []
+    await onec.orders_taken("s2")  # another session took nothing
+    assert house.office.onec_taken == []
+    await onec.orders_taken("s1")
+    await onec.orders_taken("s1")
+    assert house.office.onec_taken == [7]

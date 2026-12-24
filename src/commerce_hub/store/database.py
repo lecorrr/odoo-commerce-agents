@@ -12,6 +12,7 @@ from psycopg_pool import AsyncConnectionPool
 from commerce_hub.store.catalogue import Catalogue, Cursors, Knowledge
 from commerce_hub.store.connection import Connection
 from commerce_hub.store.conversations import Conversations, Messages
+from commerce_hub.store.exchange import Exchange
 from commerce_hub.store.jobs import Jobs
 from commerce_hub.store.orders import Proposals, Traces
 
@@ -29,6 +30,7 @@ class Transaction:
     catalogue: Catalogue = field(init=False)
     knowledge: Knowledge = field(init=False)
     cursors: Cursors = field(init=False)
+    exchange: Exchange = field(init=False)
 
     def __post_init__(self) -> None:
         self.conversations = Conversations(self.connection)
@@ -39,6 +41,7 @@ class Transaction:
         self.catalogue = Catalogue(self.connection)
         self.knowledge = Knowledge(self.connection)
         self.cursors = Cursors(self.connection)
+        self.exchange = Exchange(self.connection)
 
 
 class Database:

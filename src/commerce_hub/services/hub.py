@@ -29,6 +29,7 @@ from commerce_hub.services.intake import Intake
 from commerce_hub.services.marketplaces import Marketplaces, MarketplaceSync
 from commerce_hub.services.notices import Notices
 from commerce_hub.services.office_events import OfficeEvents
+from commerce_hub.services.onec import OneC
 from commerce_hub.services.orders import Orders
 from commerce_hub.services.people import Contact, Mirror
 from commerce_hub.services.queue import Crew, Queue, Routine, Work
@@ -73,6 +74,7 @@ class Rules:
     messages_per_minute: int = 20
     daily_budget_usd: Decimal = Decimal(20)
     longest_answer: timedelta = timedelta(seconds=60)
+    onec_price_type: str = "Роздрібна"
     index_every: timedelta = timedelta(minutes=1)
 
 
@@ -80,6 +82,7 @@ class Rules:
 class Hub:
     intake: Intake
     office_events: OfficeEvents
+    onec: OneC | None
     queue: Queue
     crews: tuple[Crew, ...]
 
@@ -95,20 +98,27 @@ def build_hub(
         answer_minutes=rules.answer_minutes,
         people_answer_here=outside.inbox is not None,
     )
+    onec = (
+        OneC(database, outside.system, now, price_type=rules.onec_price_type)
+        if outside.system
+        else None
+    )
     works = {
         **_conversation_works(database, desk, outside, rules, now),
-        **_system_works(database, outside),
+        **_system_works(database, outside, onec),
         "notify": Work(Notices(outside.notifier).run, attempts=8),
     }
     routines = _routines(database, outside, rules)
+    slow = frozenset({"onec_import"} if onec else ()) | frozenset(routines)
     return Hub(
         intake=Intake(database, desk, now, messages_per_minute=rules.messages_per_minute),
         office_events=OfficeEvents(database, desk),
+        onec=onec,
         queue=Queue(database, signals, works, routines),
         crews=(
             Crew(8, frozenset({"turn"})),
-            Crew(8, frozenset(works) - {"turn"}),
-            Crew(3, frozenset(routines)),
+            Crew(8, frozenset(works) - slow - {"turn"}),
+            Crew(3, slow),
         ),
     )
 
@@ -161,8 +171,12 @@ def _conversation_works(
     return works
 
 
-def _system_works(database: Database, outside: Outside) -> dict[str, Work]:
+def _system_works(database: Database, outside: Outside, onec: OneC | None) -> dict[str, Work]:
     works: dict[str, Work] = {}
+    if onec:
+        works["onec_import"] = Work(
+            onec.run, attempts=3, timeout=timedelta(minutes=15), give_up=onec.give_up
+        )
     if outside.system and outside.marketplaces:
         marketplaces = Marketplaces(_syncs(database, outside, outside.system))
         works["marketplace_order"] = Work(
