@@ -113,9 +113,36 @@ asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 filterwarnings = ["error"]
 
+[tool.coverage.run]
+branch = true
+source = ["commerce_hub"]
+concurrency = ["thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 96
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "^    \\.\\.\\.$"]
+
 [tool.importlinter]
 root_packages = ["commerce_hub"]
 include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: entry points, wiring, services, adapters and store, ports, core"
+type = "layers"
+layers = [
+    "commerce_hub.cli",
+    "commerce_hub.api | commerce_hub.worker | commerce_hub.operations",
+    "commerce_hub.wiring",
+    "commerce_hub.config | commerce_hub.logs | commerce_hub.heartbeat",
+    "commerce_hub.services",
+    "commerce_hub.adapters | commerce_hub.store",
+    "commerce_hub.ports",
+    "commerce_hub.core",
+    "commerce_hub.contracts",
+    "commerce_hub.errors",
+]
 
 [[tool.importlinter.contracts]]
 name = "Adapters do not know each other"
@@ -126,6 +153,12 @@ modules = [
     "commerce_hub.adapters.backoffice",
     "commerce_hub.adapters.marketplaces",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Services know the outside world only through the ports"
+type = "forbidden"
+source_modules = ["commerce_hub.services"]
+forbidden_modules = ["commerce_hub.adapters", "anthropic", "fastapi", "httpx", "openai"]
 
 [[tool.importlinter.contracts]]
 name = "The core does no I/O"
