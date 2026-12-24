@@ -1,3 +1,5 @@
+# The whole shop on one machine. `make demo` starts it with the sandbox, `make up` without.
+# Every port is published on the loopback address only; compose.public.yaml puts Caddy in front.
 name: odoo-commerce-agents
 
 x-service: &service
@@ -12,7 +14,223 @@ x-service: &service
       max-size: 10m
       max-file: "3"
 
+x-hub: &hub
+  <<: *service
+  image: odoo-commerce-agents:${APP_VERSION:-local}
+  pull_policy: never
+  user: "10001:10001"
+  mem_limit: 768m
+  # For a model that runs on this machine and outside of Docker.
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
+# A name without a value is taken from .env, and left out when it is not there.
+x-hub-settings: &hub-settings
+  DATABASE_URL: postgresql://hub_app:${HUB_APP_PASSWORD:?run make env first}@postgres:5432/hub
+  SESSION_SECRET:
+  AUTOMATION_TOKEN:
+  SHOP_NAME:
+  SHOP_URL:
+  REVIEWS_URL:
+  PRODUCT_PAGE:
+  TIME_ZONE:
+  ANSWER_MINUTES:
+  MESSAGES_PER_MINUTE:
+  DAILY_BUDGET_USD:
+  BACKOFFICE:
+  ODOO_URL: http://odoo:8069
+  ODOO_API_KEY:
+  ODOO_WEBHOOK_SECRET:
+  KEYCRM_URL:
+  KEYCRM_API_KEY:
+  KEYCRM_SOURCE_ID:
+  KEYCRM_PIPELINE_ID:
+  LLM_PROVIDER:
+  LLM_MODEL:
+  LLM_BASE_URL:
+  LLM_EFFORT:
+  LLM_PRICES:
+  LONGEST_ANSWER_SECONDS:
+  ANTHROPIC_API_KEY:
+  OPENAI_API_KEY:
+  EMBEDDINGS_BASE_URL:
+  EMBEDDINGS_MODEL:
+  EMBEDDINGS_API_KEY:
+  TELEGRAM_URL:
+  TELEGRAM_BOT_TOKEN:
+  TELEGRAM_WEBHOOK_SECRET:
+  META_URL:
+  META_PAGE_ID:
+  META_PAGE_TOKEN:
+  META_APP_ID:
+  META_APP_SECRET:
+  META_VERIFY_TOKEN:
+  ROZETKA_URL:
+  ROZETKA_USERNAME:
+  ROZETKA_PASSWORD:
+  PROM_URL:
+  PROM_TOKEN:
+  ONEC_USER:
+  ONEC_PASSWORD:
+  ONEC_PRICE_TYPE:
+
+x-odoo: &odoo
+  <<: *service
+  image: odoo-commerce-agents-odoo:${APP_VERSION:-local}
+  pull_policy: never
+  # The entrypoint of the image puts the password of the database on the command line, where every
+  # user of this machine could read it. libpq takes it from the environment.
+  environment: &odoo-database
+    PGHOST: postgres
+    PGUSER: odoo
+    PGPASSWORD: ${ODOO_DB_PASSWORD:?run make env first}
+  volumes:
+    - odoo:/var/lib/odoo
+  tmpfs:
+    - /tmp
+    - /mnt/extra-addons # a volume of the image that nothing here uses
+  mem_limit: 2g
+
 services:
+  postgres:
+    <<: *service
+    image: pgvector/pgvector:pg18-trixie
+    user: postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+      ODOO_DB_PASSWORD: ${ODOO_DB_PASSWORD:?run make env first}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?run make env first}
+      HUB_OWNER_PASSWORD: ${HUB_OWNER_PASSWORD:?run make env first}
+      HUB_APP_PASSWORD: ${HUB_APP_PASSWORD:?run make env first}
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=999,gid=999
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres/roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5460}:5432"]
+    healthcheck:
+      # Over TCP: while roles.sh runs, the server listens on its socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    stop_grace_period: 60s
+    mem_limit: 1g
+
+  # Creates Odoo's database or upgrades our modules. It ends, and then Odoo starts.
+  odoo-setup:
+    <<: *odoo
+    build:
+      context: .
+      dockerfile: odoo/Dockerfile
+    restart: "no"
+    entrypoint: [/opt/shop/setup.sh]
+    environment:
+      <<: *odoo-database
+      HUB_URL: http://api:8060
+      SHOP_NAME:
+      TIME_ZONE: ${TIME_ZONE:-Europe/Kyiv}
+      ANSWER_MINUTES: ${ANSWER_MINUTES:-15}
+      ODOO_WEBHOOK_SECRET:
+      ODOO_ADMIN_PASSWORD:
+      NOVAPOSHTA_URL:
+      NOVAPOSHTA_API_KEY:
+      SANDBOX:
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox:
+        condition: service_healthy
+        required: false
+
+  odoo:
+    <<: *odoo
+    entrypoint: [odoo]
+    ports: ["127.0.0.1:${ODOO_PORT:-8069}:8069"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8069/web/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+    depends_on:
+      odoo-setup:
+        condition: service_completed_successfully
+
+  migrate:
+    <<: *hub
+    build:
+      context: .
+    restart: "no"
+    command: [migrate]
+    environment:
+      MIGRATIONS_DATABASE_URL: postgresql://hub_owner:${HUB_OWNER_PASSWORD:?run make env first}@postgres:5432/hub
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *hub
+    command: [api, --host, 0.0.0.0]
+    environment:
+      <<: *hub-settings
+      # The website and Caddy, which are in this network, say who the visitor is.
+      TRUSTED_PROXIES: ${SUBNET:-172.31.60.0/24}
+    ports: ["127.0.0.1:${HUB_PORT:-8060}:8060"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8060/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
+
+  worker:
+    <<: *hub
+    command: [worker]
+    environment: *hub-settings
+    healthcheck:
+      test: ["CMD", "hub", "healthy"]
+      interval: 20s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
+
+  # Telegram, Meta, Rozetka, Prom, KeyCRM and Nova Poshta, for a run without accounts.
+  sandbox:
+    <<: *hub
+    profiles: [demo]
+    entrypoint: [python, -m, sandbox, --host, 0.0.0.0]
+    command: []
+    environment:
+      HUB_URL: http://api:8060
+      TELEGRAM_BOT_TOKEN:
+      TELEGRAM_WEBHOOK_SECRET:
+      META_PAGE_ID:
+      META_PAGE_TOKEN:
+      META_APP_ID:
+      META_APP_SECRET:
+      ROZETKA_USERNAME:
+      ROZETKA_PASSWORD:
+      PROM_TOKEN:
+      KEYCRM_API_KEY:
+    ports: ["127.0.0.1:${SANDBOX_PORT:-8061}:8061"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8061/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 6
+    mem_limit: 256m
+
   # For the tests: `make test-db`. It keeps nothing.
   test-db:
     <<: *service
@@ -34,3 +252,13 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SUBNET:-172.31.60.0/24}
+
+volumes:
+  postgres:
+  odoo:

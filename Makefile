@@ -1,14 +1,25 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check test test-db test-odoo env
+.PHONY: help install format check test test-db test-odoo env build demo up keys status logs down \
+	onec
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
 unexport PYTHONPATH
 export TEST_DATABASE_URL ?= postgresql://test:test@127.0.0.1:5461/test
+# The sandbox runs as long as .env asks for it.
+STACK = docker compose $(shell grep -qs '^SANDBOX=.' .env && echo --profile demo)
 
 help:
+	@echo "See it work"
+	@echo "  demo        start the whole shop with the sandbox; needs Docker and no accounts"
+	@echo "  onec        play 1C: send products and stock, take the orders"
+	@echo "  status      ask every connected system whether it answers"
+	@echo "  logs        follow the logs"
+	@echo "  down        stop everything; the data stays"
 	@echo "Run it for real (docs/GO_LIVE.md)"
 	@echo "  env         write .env with new secrets, or add what a new version needs"
+	@echo "  up          build and start what .env describes"
+	@echo "  keys        new keys for the hub and n8n in Odoo; needed every 90 days"
 	@echo "Change it"
 	@echo "  install     install the packages of the lock file"
 	@echo "  check       format, linter, types and tests; needs Docker for PostgreSQL"
@@ -22,7 +33,8 @@ format:
 	uv run ruff format .
 	uv run ruff check --fix .
 
-test-db:
+# Compose reads the whole file, also for this one service, and refuses it without .env.
+test-db: env
 	@docker compose --profile test up --detach --wait --quiet-pull test-db
 
 # The rules of the Odoo community, less those about being published by it. A method that returns
@@ -34,7 +46,7 @@ check: test-db
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run --group odoo pylint --score=n $(ODOO_RULES) odoo/addons/*
-	uv run shellcheck scripts/*.sh odoo/setup.sh
+	uv run shellcheck scripts/*.sh odoo/setup.sh postgres/roles.sh
 	uv run lint-imports
 	uv run mypy
 	uv run coverage run -m pytest
@@ -48,3 +60,35 @@ test-odoo:
 
 env:
 	@scripts/env.sh
+
+build:
+	docker compose --profile demo build
+
+demo: up
+	@scripts/addresses.sh
+
+# The databases come first, and what serves customers last: an upgrade that fails on the way leaves
+# the old version at work.
+up: env build
+	$(STACK) up --detach --wait postgres
+	$(STACK) run --rm --no-deps -T migrate
+	$(STACK) up --detach --wait odoo
+	@scripts/keys.sh --if-needed
+	$(STACK) up --detach --wait --remove-orphans
+
+keys:
+	@scripts/keys.sh
+	$(STACK) up --detach --wait
+
+status:
+	@docker compose exec -T api hub check
+
+logs:
+	$(STACK) logs --follow --tail=50
+
+down:
+	docker compose --profile demo --profile test down
+
+onec:
+	@docker compose --profile demo run --rm --no-deps -T -e ONEC_USER -e ONEC_PASSWORD \
+		--entrypoint "python -m sandbox.onec" sandbox --url http://api:8060/1c/exchange
