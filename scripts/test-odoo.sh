@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-[ $# -gt 0 ] || set -- commerce_hub_link delivery_novaposhta
+[ $# -gt 0 ] || set -- commerce_hub_link delivery_novaposhta commerce_assistant
 name=odoo-commerce-agents-test
 logs=$(mktemp -d)
 

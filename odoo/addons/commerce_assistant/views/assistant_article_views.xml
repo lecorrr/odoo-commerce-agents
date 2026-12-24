@@ -1,0 +1,57 @@
+<odoo>
+    <record id="assistant_article_view_form" model="ir.ui.view">
+        <field name="name">assistant.article.form</field>
+        <field name="model">assistant.article</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="Returns within 14 days"/></h1></div>
+                    <group>
+                        <field name="topic"/>
+                    </group>
+                    <field name="body" nolabel="1" placeholder="## Heading&#10;Text of the section"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="assistant_article_view_list" model="ir.ui.view">
+        <field name="name">assistant.article.list</field>
+        <field name="model">assistant.article</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="topic"/>
+                <field name="name"/>
+                <field name="write_date" string="Changed"/>
+                <field name="write_uid" string="By" widget="many2one_avatar_user"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="assistant_article_view_search" model="ir.ui.view">
+        <field name="name">assistant.article.search</field>
+        <field name="model">assistant.article</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Article" filter_domain="['|', ('name', 'ilike', self), ('body', 'ilike', self)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="by_topic" string="Topic" context="{'group_by': 'topic'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="assistant_article_action" model="ir.actions.act_window">
+        <field name="name">Articles</field>
+        <field name="res_model">assistant.article</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write the first article</p>
+            <p>The assistant answers questions about delivery, payment and returns from these texts only. A change reaches it within a minute.</p>
+        </field>
+    </record>
+</odoo>

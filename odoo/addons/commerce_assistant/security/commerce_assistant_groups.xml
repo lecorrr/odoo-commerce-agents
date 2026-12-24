@@ -1,0 +1,21 @@
+<odoo>
+    <record id="privilege_assistant" model="res.groups.privilege">
+        <field name="name">AI assistant</field>
+        <field name="category_id" ref="base.module_category_sales"/>
+    </record>
+
+    <record id="group_operator" model="res.groups">
+        <field name="name">Operator</field>
+        <field name="privilege_id" ref="privilege_assistant"/>
+        <field name="implied_ids" eval="[(4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+        <field name="comment">Reads and answers the chats, checks the orders drafted by the assistant.</field>
+    </record>
+
+    <record id="group_editor" model="res.groups">
+        <field name="name">Editor</field>
+        <field name="privilege_id" ref="privilege_assistant"/>
+        <field name="implied_ids" eval="[(4, ref('group_operator'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Also writes the articles that the assistant answers from.</field>
+    </record>
+</odoo>
