@@ -2,7 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pgvector.psycopg import register_vector_async
 from psycopg import AsyncConnection
@@ -10,6 +10,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from commerce_hub.store.connection import Connection
+from commerce_hub.store.jobs import Jobs
 
 
 @dataclass(slots=True)
@@ -17,6 +18,10 @@ class Transaction:
     """Everything done through it is stored together or not at all."""
 
     connection: Connection
+    jobs: Jobs = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.jobs = Jobs(self.connection)
 
 
 class Database:
