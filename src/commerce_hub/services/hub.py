@@ -26,6 +26,7 @@ from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.intake import Intake
 from commerce_hub.services.notices import Notices
 from commerce_hub.services.office_events import OfficeEvents
+from commerce_hub.services.orders import Orders
 from commerce_hub.services.people import Contact, Mirror
 from commerce_hub.services.queue import Crew, Queue, Routine, Work
 from commerce_hub.services.search import Search
@@ -125,6 +126,7 @@ def _conversation_works(
         longest_answer=rules.longest_answer,
     )
     sending = Sending(database, desk, outside.senders, now)
+    orders = Orders(database, desk, outside.office, news_come_here=outside.inbox is not None)
     works = {
         # A customer waits for this one, so after the second failure a person takes over.
         "turn": Work(
@@ -134,6 +136,7 @@ def _conversation_works(
             give_up=turns.give_up,
         ),
         "send": Work(sending.run, attempts=6, give_up=sending.give_up),
+        "place_order": Work(orders.run, attempts=5, give_up=orders.give_up),
     }
     if outside.inbox:
         works["mirror"] = Work(
