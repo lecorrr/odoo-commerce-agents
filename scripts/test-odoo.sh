@@ -28,6 +28,20 @@ test_module() {
     in_odoo "psql -qd postgres -c 'CREATE DATABASE $1 TEMPLATE base' \
         && odoo -d $1 -i $1 --test-tags /$1 --stop-after-init --log-level=warn \
             --log-handler=odoo.tests.result:INFO" > "$logs/$1.log" 2>&1 || return 1
+    in_odoo "odoo i18n export -d $1 -l uk_UA -o - $1" > "$logs/$1.po" 2>> "$logs/$1.log"
+    texts "$logs/$1.po" > "$logs/$1.texts"
+    texts "odoo/addons/$1/i18n/uk.po" > "$logs/$1.known"
+    LC_ALL=C comm -23 "$logs/$1.texts" "$logs/$1.known" > "$logs/$1.missing"
+    [ ! -s "$logs/$1.missing" ] || { echo "Not in i18n/uk.po:"; cat "$logs/$1.missing"; return 1; } >> "$logs/$1.log"
+}
+
+# The texts to translate, one on a line. A long one is broken into several strings in the file.
+texts() {
+    awk '
+        /^msgid "/ { sub(/^msgid "/, ""); sub(/"$/, ""); text = $0; open = 1; next }
+        open && /^"/ { sub(/^"/, ""); sub(/"$/, ""); text = text $0; next }
+        open { if (text != "") print text; open = 0 }
+    ' "$1" | LC_ALL=C sort -u
 }
 
 docker network create "$name" > /dev/null

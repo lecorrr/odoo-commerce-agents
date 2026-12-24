@@ -1,0 +1,194 @@
+# Ukrainian translation of commerce_onec.
+msgid ""
+msgstr ""
+"Project-Id-Version: commerce_onec 20.0.1.0.0\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: commerce_onec
+#. odoo-python
+#: code:addons/commerce_onec/models/product.py:0
+msgid "%s has no code (Артикул) in 1C."
+msgstr "%s не має артикула в 1С."
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order__onec_known
+msgid "1C has seen it"
+msgstr "1С уже бачила"
+
+#. module: commerce_onec
+#: model:ir.model.fields,help:commerce_onec.field_onec_import__session
+msgid "All parts of one exchange share it."
+msgstr "Спільна для всіх частин одного обміну."
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__changed_count
+msgid "Changed"
+msgstr "Змінено"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__create_uid
+msgid "Created by"
+msgstr "Створив"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__create_date
+msgid "Created on"
+msgstr "Створено"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_product_product__onec_deleted
+msgid "Deleted in 1C"
+msgstr "Видалено в 1С"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__display_name
+#: model:ir.model.fields,field_description:commerce_onec.field_product_product__display_name
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order__display_name
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order_line__display_name
+msgid "Display Name"
+msgstr "Назва для відображення"
+
+#. module: commerce_onec
+#: model:ir.actions.act_window,name:commerce_onec.onec_import_action
+#: model:ir.module.module,shortdesc:base.module_commerce_onec
+#: model:ir.ui.menu,name:commerce_onec.menu_onec_import
+msgid "Exchange with 1C"
+msgstr "Обмін з 1С"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order__onec_given
+msgid "Given to 1C"
+msgstr "Передано до 1С"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__id
+#: model:ir.model.fields,field_description:commerce_onec.field_product_product__id
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order__id
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order_line__id
+msgid "ID"
+msgstr "ID"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_product_product__onec_ref
+msgid "ID in 1C"
+msgstr "ID в 1С"
+
+#. module: commerce_onec
+#: model_terms:ir.actions.act_window,help:commerce_onec.onec_import_action
+msgid "In 1C, set the site address to that of the hub and run the exchange."
+msgstr "В 1С вкажіть адресу хаба як адресу сайту й запустіть обмін."
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__kind
+msgid "Kind"
+msgstr "Вид"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__write_uid
+msgid "Last Updated by"
+msgstr "Востаннє оновив"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__write_date
+msgid "Last Updated on"
+msgstr "Останнє оновлення"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__created_count
+msgid "New"
+msgstr "Нових"
+
+#. module: commerce_onec
+#: model_terms:ir.actions.act_window,help:commerce_onec.onec_import_action
+msgid "No exchange with 1C yet"
+msgstr "Обмінів з 1С ще не було"
+
+#. module: commerce_onec
+#: model:ir.model,name:commerce_onec.model_onec_import
+msgid "One exchange with 1C"
+msgstr "Один обмін з 1С"
+
+#. module: commerce_onec
+#: model:ir.model.fields.selection,name:commerce_onec.selection__onec_import__kind__orders
+msgid "Orders sent"
+msgstr "Замовлення віддано"
+
+#. module: commerce_onec
+#: model:ir.model.fields.selection,name:commerce_onec.selection__onec_import__kind__offers
+msgid "Prices and stock"
+msgstr "Ціни й залишки"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__problems
+msgid "Problems"
+msgstr "Проблеми"
+
+#. module: commerce_onec
+#: model:ir.model,name:commerce_onec.model_product_product
+msgid "Product Variant"
+msgstr "Варіант товару"
+
+#. module: commerce_onec
+#: model:ir.model.fields.selection,name:commerce_onec.selection__onec_import__kind__products
+msgid "Products"
+msgstr "Товари"
+
+#. module: commerce_onec
+#: model:ir.module.module,summary:base.module_commerce_onec
+msgid "Products, prices and stock from 1C or BAS, orders back to it"
+msgstr "Товари, ціни й залишки з 1С чи BAS, замовлення назад"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__received
+msgid "Received"
+msgstr "Отримано"
+
+#. module: commerce_onec
+#: model:ir.model,name:commerce_onec.model_sale_order
+msgid "Sales Order"
+msgstr "Замовлення на продаж"
+
+#. module: commerce_onec
+#: model:ir.model,name:commerce_onec.model_sale_order_line
+msgid "Sales Order Line"
+msgstr "Рядок замовлення"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_onec_import__session
+msgid "Session"
+msgstr "Сесія"
+
+#. module: commerce_onec
+#: model:ir.model.fields,field_description:commerce_onec.field_sale_order__onec_sent_at
+msgid "Taken by 1C"
+msgstr "Забрала 1С"
+
+#. module: commerce_onec
+#. odoo-python
+#: code:addons/commerce_onec/models/product.py:0
+msgid "The code %s belongs to two products in 1C."
+msgstr "Артикул %s в 1С мають два товари."
+
+#. module: commerce_onec
+#. odoo-python
+#: code:addons/commerce_onec/models/product.py:0
+msgid "There is no product with the ID %s."
+msgstr "Товару з ID %s немає."
+
+#. module: commerce_onec
+#: model:ir.model.constraint,message:commerce_onec.constraint_product_product_onec_ref_unique
+msgid "This ID of 1C already belongs to another product."
+msgstr "Цей ID з 1С уже має інший товар."
+
+#. module: commerce_onec
+#: model_terms:ir.ui.view,arch_db:commerce_onec.onec_import_view_list
+msgid "When"
+msgstr "Коли"
+
+#. module: commerce_onec
+#: model_terms:ir.ui.view,arch_db:commerce_onec.onec_import_view_search
+msgid "With problems"
+msgstr "З проблемами"

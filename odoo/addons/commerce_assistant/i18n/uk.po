@@ -1,0 +1,946 @@
+# Ukrainian translation of commerce_assistant.
+msgid ""
+msgstr ""
+"Project-Id-Version: commerce_assistant 20.0.1.0.0\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_form
+msgid "## Heading\nText of the section"
+msgstr "## Заголовок\nТекст розділу"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "%(product)s: %(free)g in stock, %(ordered)g ordered"
+msgstr "%(product)s: на складі %(free)g, замовлено %(ordered)g"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "%(product)s: the customer was told %(told)s, the price is now %(now)s"
+msgstr "%(product)s: клієнтові назвали %(told)s, а тепер ціна %(now)s"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "%s does not wait for a check."
+msgstr "%s не чекає на перевірку."
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/crm_lead.py:0
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "%s is not a phone number."
+msgstr "%s не схоже на номер телефону."
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "%s was drafted by the assistant. Check it and press «Approve»."
+msgstr "%s склав помічник. Перевірте і натисніть «Затвердити»."
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.view_order_form
+msgid "<strong>Drafted by the assistant. The customer has confirmed it and waits for your check.</strong>"
+msgstr "<strong>Замовлення склав помічник. Клієнт його підтвердив і чекає на вашу перевірку.</strong>"
+
+#. module: commerce_assistant
+#: model:res.groups.privilege,name:commerce_assistant.privilege_assistant
+msgid "AI assistant"
+msgstr "ШІ-помічник"
+
+#. module: commerce_assistant
+#: model:ir.module.module,shortdesc:base.module_commerce_assistant
+msgid "AI assistant for shops"
+msgstr "ШІ-помічник для магазинів"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__shop
+msgid "About the shop"
+msgstr "Про магазин"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_needaction
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_needaction
+msgid "Action Needed"
+msgstr "Необхідна дія"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__active
+msgid "Active"
+msgstr "Активно"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_ids
+msgid "Activities"
+msgstr "Дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Оформлення виключення дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_plans_ids
+msgid "Activity Plans"
+msgstr "Плани дій"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_state
+msgid "Activity State"
+msgstr "Стан дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Іконка типу дії"
+
+#. module: commerce_assistant
+#: model:res.groups,comment:commerce_assistant.group_editor
+msgid "Also writes the articles that the assistant answers from."
+msgstr "Ще й пише статті, з яких відповідає помічник."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__answer_before
+msgid "Answer Before"
+msgstr "Відповісти до"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Answer before"
+msgstr "Відповісти до"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__is_late
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Answered late"
+msgstr "Відповіли запізно"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.view_order_form
+msgid "Approve"
+msgstr "Затвердити"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__sale_order__assistant_review__approved
+msgid "Approved"
+msgstr "Затверджено"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_form
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_search
+msgid "Archived"
+msgstr "Заархівовано"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_search
+msgid "Article"
+msgstr "Стаття"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_assistant_article
+msgid "Article the assistant answers from"
+msgstr "Стаття, з якої відповідає помічник"
+
+#. module: commerce_assistant
+#: model:ir.actions.act_window,name:commerce_assistant.assistant_article_action
+#: model:ir.ui.menu,name:commerce_assistant.menu_assistant_articles
+msgid "Articles"
+msgstr "Статті"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__asked_for_person
+msgid "Asked for a person"
+msgstr "Просить людину"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__assistant_review_asked_at
+msgid "Asked for a review"
+msgstr "Попросили про відгук"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__author__assistant
+#: model:ir.ui.menu,name:commerce_assistant.menu_assistant_root
+msgid "Assistant"
+msgstr "Помічник"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__state__assistant
+msgid "Assistant answers"
+msgstr "Відповідає помічник"
+
+#. module: commerce_assistant
+#. odoo-javascript
+#: code:addons/commerce_assistant/static/src/assistant_chat_field.xml:0
+msgid "Assistant,"
+msgstr "Помічник,"
+
+#. module: commerce_assistant
+#: model:ir.actions.server,name:commerce_assistant.cron_find_late_ir_actions_server
+msgid "Assistant: find chats that wait too long for a person"
+msgstr "Помічник: знайти чати, які задовго чекають на людину"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_attachment_count
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_attachment_count
+msgid "Attachment Count"
+msgstr "Підрахунок прикріплення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__author
+msgid "Author"
+msgstr "Автор"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_list
+msgid "By"
+msgstr "Від"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__care
+msgid "Care"
+msgstr "Догляд"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__order_change
+msgid "Change of an order"
+msgstr "Зміна замовлення"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_list
+msgid "Changed"
+msgstr "Змінено"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__channel
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Channel"
+msgstr "Канал"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__line_ids
+msgid "Chat"
+msgstr "Чат"
+
+#. module: commerce_assistant
+#: model:ir.module.module,summary:base.module_commerce_assistant
+msgid "Chats from Telegram, Instagram, Messenger and the site, hand-over to people, orders drafted by the assistant"
+msgstr "Чати з Telegram, Instagram, Messenger і сайту, передавання розмов людям, замовлення, які склав помічник"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Close"
+msgstr "Закрити"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__state__closed
+msgid "Closed"
+msgstr "Закрито"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__complaint
+msgid "Complaint"
+msgstr "Скарга"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__conversation_id
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__assistant_conversation_id
+msgid "Conversation"
+msgstr "Розмова"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__assistant_conversation_ref
+msgid "Conversation in the hub"
+msgstr "Розмова в хабі"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_assistant_conversation
+msgid "Conversation with a customer"
+msgstr "Розмова з клієнтом"
+
+#. module: commerce_assistant
+#: model:ir.actions.act_window,name:commerce_assistant.assistant_conversation_action
+#: model:ir.ui.menu,name:commerce_assistant.menu_assistant_conversations
+msgid "Conversations"
+msgstr "Розмови"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__create_uid
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__create_uid
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__create_uid
+msgid "Created by"
+msgstr "Створив"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__create_date
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__create_date
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__create_date
+msgid "Created on"
+msgstr "Створено"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/assistant_conversation.py:0
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__partner_id
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__author__customer
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_list
+msgid "Customer"
+msgstr "Клієнт"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__customer_name
+msgid "Customer Name"
+msgstr "Ім'я клієнта"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__customer_phone
+msgid "Customer Phone"
+msgstr "Телефон клієнта"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__budget
+msgid "Daily budget is spent"
+msgstr "Денний бюджет вичерпано"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__sale_order__assistant_review__declined
+msgid "Declined"
+msgstr "Відхилено"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__delivery
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__delivery
+msgid "Delivery"
+msgstr "Доставка"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__delivery_error
+msgid "Delivery Error"
+msgstr "Помилка доставки"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_delivery_carrier
+msgid "Delivery Method"
+msgstr "Спосіб доставки"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_crm_lead__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_delivery_carrier__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_product_product__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__display_name
+#: model:ir.model.fields,field_description:commerce_assistant.field_stock_picking__display_name
+msgid "Display Name"
+msgstr "Назва для відображення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__assistant_review
+msgid "Drafted by the assistant"
+msgstr "Склав помічник"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.view_sales_order_filter
+msgid "Drafted by the assistant, to check"
+msgstr "Склав помічник, треба перевірити"
+
+#. module: commerce_assistant
+#: model:res.groups,name:commerce_assistant.group_editor
+msgid "Editor"
+msgstr "Редактор"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_follower_ids
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_follower_ids
+msgid "Followers"
+msgstr "Підписники"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_partner_ids
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Підписники (Партнери)"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Give back to the assistant"
+msgstr "Повернути помічникові"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__has_message
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__has_message
+msgid "Has Message"
+msgstr "Є повідомлення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_article__body
+msgid "Headings begin with ##. The assistant quotes one section at a time."
+msgstr "Заголовки починаються з ##. Помічник бере текст по одному розділу, тож кожен має бути зрозумілий сам."
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__choosing
+msgid "How to choose"
+msgstr "Як вибрати"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_crm_lead__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_delivery_carrier__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_product_product__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__id
+#: model:ir.model.fields,field_description:commerce_assistant.field_stock_picking__id
+msgid "ID"
+msgstr "ID"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__hub_ref
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__hub_ref
+msgid "ID in the hub"
+msgstr "ID у хабі"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_exception_icon
+msgid "Icon"
+msgstr "Значок"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Іконка для визначення виключення дії."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_article__message_needaction
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Якщо позначено, то нові повідомлення будуть потребувати вашої уваги."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_article__message_has_error
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_article__message_has_sms_error
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__message_has_error
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Якщо позначено, деякі повідомлення мають помилку доставки."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__answer_before
+msgid "In the working hours of the company."
+msgstr "У робочі години компанії."
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__channel__instagram
+msgid "Instagram"
+msgstr "Instagram"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_is_follower
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_is_follower
+msgid "Is Follower"
+msgstr "Стежить"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__last_message
+msgid "Last Message"
+msgstr "Останнє повідомлення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__last_message_at
+msgid "Last Message At"
+msgstr "Час останнього повідомлення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__write_uid
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__write_uid
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__write_uid
+msgid "Last Updated by"
+msgstr "Востаннє оновив"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__write_date
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__write_date
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__write_date
+msgid "Last Updated on"
+msgstr "Останнє оновлення"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_crm_lead
+msgid "Lead"
+msgstr "Лід"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__activity_type_icon
+msgid "Material Symbols icon e.g. checklist"
+msgstr "Значок Material Symbols, наприклад checklist"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Message"
+msgstr "Повідомлення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_has_error
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_has_error
+msgid "Message Delivery error"
+msgstr "Помилка доставлення повідомлення"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_assistant_message
+msgid "Message of a conversation"
+msgstr "Повідомлення розмови"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_ids
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_ids
+msgid "Messages"
+msgstr "Повідомлення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__channel__messenger
+msgid "Messenger"
+msgstr "Messenger"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Mine"
+msgstr "Мої"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Дедлайн моєї дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_calendar_event_id
+msgid "Next Activity Calendar Event"
+msgstr "Наступна подія календаря дій"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Дедлайн наступної дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_summary
+msgid "Next Activity Summary"
+msgstr "Підсумок наступної дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_type_id
+msgid "Next Activity Type"
+msgstr "Тип наступної дії"
+
+#. module: commerce_assistant
+#: model:res.groups.privilege,placeholder:commerce_assistant.privilege_assistant
+msgid "No"
+msgstr "Ні"
+
+#. module: commerce_assistant
+#: model_terms:ir.actions.act_window,help:commerce_assistant.assistant_conversation_action
+msgid "No conversations yet"
+msgstr "Розмов ще немає"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "Not approved yet"
+msgstr "Ще не затверджено"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Not closed"
+msgstr "Не закриті"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__delivery__failed
+msgid "Not delivered"
+msgstr "Не доставлено"
+
+#. module: commerce_assistant
+#. odoo-javascript
+#: code:addons/commerce_assistant/static/src/assistant_chat_field.xml:0
+msgid "Not delivered."
+msgstr "Не доставлено."
+
+#. module: commerce_assistant
+#: model_terms:ir.actions.act_window,help:commerce_assistant.assistant_order_action
+msgid "Nothing to check"
+msgstr "Перевіряти нічого"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/delivery_carrier.py:0
+msgid "Nova Poshta does not name its price right now."
+msgstr "Нова пошта зараз не називає ціну."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_needaction_counter
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Кількість дій"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_has_error_counter
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_has_error_counter
+msgid "Number of errors"
+msgstr "Кількість помилок"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_article__message_needaction_counter
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Кількість повідомлень, які вимагають дії"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_article__message_has_error_counter
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Кількість повідомлень з помилкою доставки"
+
+#. module: commerce_assistant
+#. odoo-javascript
+#: code:addons/commerce_assistant/static/src/assistant_chat_field.xml:0
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__delivery__queued
+msgid "On its way"
+msgstr "У дорозі"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__user_id
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__user_id
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__author__operator
+#: model:res.groups,name:commerce_assistant.group_operator
+msgid "Operator"
+msgstr "Оператор"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__state__operator
+msgid "Operator answers"
+msgstr "Відповідає оператор"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__order_count
+msgid "Order Count"
+msgstr "Підрахунок замовлень"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__order_ids
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Orders"
+msgstr "Замовлення"
+
+#. module: commerce_assistant
+#: model_terms:ir.actions.act_window,help:commerce_assistant.assistant_order_action
+msgid "Orders that customers confirmed in a chat wait here until a person approves them."
+msgstr "Тут чекають замовлення, які клієнти підтвердили в чаті, доки їх не затвердить людина."
+
+#. module: commerce_assistant
+#: model:ir.actions.act_window,name:commerce_assistant.assistant_order_action
+#: model:ir.ui.menu,name:commerce_assistant.menu_assistant_orders
+msgid "Orders to check"
+msgstr "Замовлення на перевірку"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__assistant_note
+msgid "Pay attention to"
+msgstr "Зверніть увагу"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__payment
+msgid "Payment"
+msgstr "Оплата"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_product_product
+msgid "Product Variant"
+msgstr "Варіант товару"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_sale_order__assistant_proposal_ref
+msgid "Proposal in the hub"
+msgstr "Пропозиція в хабі"
+
+#. module: commerce_assistant
+#: model:res.groups,comment:commerce_assistant.group_operator
+msgid "Reads and answers the chats, checks the orders drafted by the assistant."
+msgstr "Читає чати й відповідає в них, перевіряє замовлення, які склав помічник."
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Reason of the hand-over"
+msgstr "Чому передано людині"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__delivery__received
+msgid "Received"
+msgstr "Отримано"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_stock_picking__assistant_reminded_at
+msgid "Reminded to collect"
+msgstr "Нагадали забрати"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/crm_lead.py:0
+msgid "Request from the site: %s"
+msgstr "Заявка із сайту: %s"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__activity_user_id
+msgid "Responsible User"
+msgstr "Відповідальний користувач"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__return
+msgid "Return or exchange"
+msgstr "Повернення чи обмін"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__returns
+msgid "Returns and exchange"
+msgstr "Повернення й обмін"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_form
+msgid "Returns within 14 days"
+msgstr "Повернення протягом 14 днів"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__revision
+msgid "Revision"
+msgstr "Версія"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__message_has_sms_error
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "Помилка доставки SMS"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_sale_order
+msgid "Sales Order"
+msgstr "Замовлення на продаж"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Send"
+msgstr "Надіслати"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_message__delivery__sent
+msgid "Sent"
+msgstr "Надіслано"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__sent_at
+msgid "Sent At"
+msgstr "Час надсилання"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__channel__web
+msgid "Site"
+msgstr "Сайт"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "Something has changed since you opened this order. Read the note above it, and approve it again if all is well."
+msgstr "Відколи ви відкрили замовлення, дещо змінилося. Прочитайте примітку над ним і, якщо все гаразд, затвердіть ще раз."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__state
+msgid "State"
+msgstr "Стан"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__activity_state
+msgid "Status based on activities\nOverdue: Due date is already passed\nToday: Activity date is today\nPlanned: Future activities."
+msgstr "Етап заснований на діях\nПротерміновано: термін виконання вже минув\nСьогодні: дата дії сьогодні\nЗаплановано: майбутні дії."
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Take over"
+msgstr "Узяти собі"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__channel__telegram
+msgid "Telegram"
+msgstr "Telegram"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__body
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_message__text
+msgid "Text"
+msgstr "Текст"
+
+#. module: commerce_assistant
+#: model_terms:ir.actions.act_window,help:commerce_assistant.assistant_article_action
+msgid "The assistant answers questions about delivery, payment and returns from these texts only. A change reaches it within a minute."
+msgstr "Про доставку, оплату й повернення помічник відповідає лише з цих текстів. Зміна доходить до нього за хвилину."
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__unknown_answer
+msgid "The assistant does not know"
+msgstr "Помічник не знає"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__handoff_reason__assistant_failed
+msgid "The assistant failed"
+msgstr "Помічник не впорався"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__reply_until
+msgid "The channel accepts replies until"
+msgstr "Канал приймає відповіді до"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "The customer confirmed %(told)s, and with taxes it is %(now)s"
+msgstr "Клієнт підтвердив %(told)s, а з податком виходить %(now)s"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/crm_lead.py:0
+msgid "The customer wrote again from the site: %s"
+msgstr "Клієнт знову написав із сайту: %s"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/assistant_conversation.py:0
+msgid "The customer wrote too long ago, and %s no longer accepts a reply. Call them instead."
+msgstr "Клієнт писав надто давно, і %s уже не приймає відповіді. Краще зателефонуйте."
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/stock_picking.py:0
+msgid "The parcel is not collected, call the customer"
+msgstr "Посилку не забрали, зателефонуйте клієнтові"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/assistant_conversation.py:0
+msgid "The reply is longer than %s characters."
+msgstr "Відповідь довша за %s символів."
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/delivery_carrier.py:0
+msgid "The shop has no delivery by Nova Poshta yet."
+msgstr "Магазин ще не відправляє Новою поштою."
+
+#. module: commerce_assistant
+#: model:ir.model.constraint,message:commerce_assistant.constraint_assistant_article_name_unique
+msgid "There is already an article with this title."
+msgstr "Стаття з таким заголовком уже є."
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/product_product.py:0
+msgid "There is no product with the code %s."
+msgstr "Товару з артикулом %s немає."
+
+#. module: commerce_assistant
+#: model_terms:ir.actions.act_window,help:commerce_assistant.assistant_conversation_action
+msgid "They appear here as soon as a customer writes on the site, in Telegram, Instagram or Messenger."
+msgstr "Вони з'являться тут, щойно клієнт напише на сайті, у Telegram, Instagram чи Messenger."
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/sale_order.py:0
+msgid "This branch of Nova Poshta is closed or unknown."
+msgstr "Це відділення Нової пошти закрите або невідоме."
+
+#. module: commerce_assistant
+#: model:ir.model.constraint,message:commerce_assistant.constraint_assistant_conversation_hub_ref_unique
+msgid "This conversation is already in Odoo."
+msgstr "Ця розмова вже є в Odoo."
+
+#. module: commerce_assistant
+#: model:ir.model.constraint,message:commerce_assistant.constraint_assistant_message_hub_ref_unique
+msgid "This message is already in Odoo."
+msgstr "Це повідомлення вже є в Odoo."
+
+#. module: commerce_assistant
+#: model:ir.model.constraint,message:commerce_assistant.constraint_sale_order_assistant_proposal_unique
+msgid "This proposal already has an order."
+msgstr "За цією пропозицією вже є замовлення."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__name
+msgid "Title"
+msgstr "Заголовок"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__sale_order__assistant_review__to_review
+msgid "To be checked"
+msgstr "Треба перевірити"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_article__topic
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_article_view_search
+msgid "Topic"
+msgstr "Тема"
+
+#. module: commerce_assistant
+#: model:ir.model,name:commerce_assistant.model_stock_picking
+msgid "Transfer"
+msgstr "Переміщення"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,help:commerce_assistant.field_assistant_conversation__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Тип дії виключення на записі."
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__waiting_since
+msgid "Waiting Since"
+msgstr "Чекає з"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_conversation__state__waiting
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_search
+msgid "Waits for a person"
+msgstr "Чекає на людину"
+
+#. module: commerce_assistant
+#: model:ir.model.fields.selection,name:commerce_assistant.selection__assistant_article__topic__warranty
+msgid "Warranty"
+msgstr "Гарантія"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__handoff_summary
+msgid "What it is about"
+msgstr "Про що йдеться"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__handoff_reason
+msgid "Why"
+msgstr "Причина"
+
+#. module: commerce_assistant
+#. odoo-python
+#: code:addons/commerce_assistant/models/assistant_conversation.py:0
+msgid "Write a reply first."
+msgstr "Спершу напишіть відповідь."
+
+#. module: commerce_assistant
+#: model_terms:ir.actions.act_window,help:commerce_assistant.assistant_article_action
+msgid "Write the first article"
+msgstr "Напишіть першу статтю"
+
+#. module: commerce_assistant
+#: model:ir.model.fields,field_description:commerce_assistant.field_assistant_conversation__draft_reply
+msgid "Your reply"
+msgstr "Ваша відповідь"
+
+#. module: commerce_assistant
+#: model_terms:ir.ui.view,arch_db:commerce_assistant.assistant_conversation_view_form
+msgid "Your reply. The assistant is silent from the moment you send it."
+msgstr "Ваша відповідь. Щойно ви її надішлете, помічник замовкне."

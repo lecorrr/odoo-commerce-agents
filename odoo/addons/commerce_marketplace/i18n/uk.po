@@ -1,0 +1,327 @@
+# Ukrainian translation of commerce_marketplace.
+msgid ""
+msgstr ""
+"Project-Id-Version: commerce_marketplace 20.0.1.0.0\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "%(name)s, %(quantity)g pcs, %(price).2f each"
+msgstr "%(name)s, %(quantity)g шт. по %(price).2f"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "%(product)s: %(free)g in stock, %(ordered)g ordered"
+msgstr "%(product)s: на складі %(free)g, замовлено %(ordered)g"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "%s came from a marketplace, and it asks why. Fill in «Cancelled because» first."
+msgstr "%s прийшло з маркетплейсу, і той питає про причину. Спершу заповніть «Причина скасування»."
+
+#. module: commerce_marketplace
+#: model_terms:ir.ui.view,arch_db:commerce_marketplace.view_order_form
+msgid "<strong>Check before confirming</strong>"
+msgstr "<strong>Перевірте, перш ніж підтвердити</strong>"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__active
+msgid "Active"
+msgstr "Активно"
+
+#. module: commerce_marketplace
+#: model_terms:ir.ui.view,arch_db:commerce_marketplace.marketplace_listing_view_search
+msgid "Archived"
+msgstr "Заархівовано"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_sale_order__marketplace_cancel_reason
+msgid "Cancelled because"
+msgstr "Причина скасування"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "Cancelled on the marketplace after it was shipped"
+msgstr "Скасовано на маркетплейсі вже після відправлення"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_sale_order__marketplace_note
+msgid "Check before confirming"
+msgstr "Перевірте, перш ніж підтвердити"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,help:commerce_marketplace.field_marketplace_listing__markup
+msgid "Covers the commission of the marketplace."
+msgstr "Покриває комісію маркетплейсу."
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__create_uid
+msgid "Created by"
+msgstr "Створив"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__create_date
+msgid "Created on"
+msgstr "Створено"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "Customer of a marketplace"
+msgstr "Клієнт маркетплейсу"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "Delivery to be entered by hand: %s"
+msgstr "Доставку треба ввести вручну: %s"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__display_name
+#: model:ir.model.fields,field_description:commerce_marketplace.field_sale_order__display_name
+#: model:ir.model.fields,field_description:commerce_marketplace.field_stock_picking__display_name
+msgid "Display Name"
+msgstr "Назва для відображення"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "Find out how the customer pays: %s"
+msgstr "Дізнайтеся, як платить клієнт: %s"
+
+#. module: commerce_marketplace
+#: model_terms:ir.ui.view,arch_db:commerce_marketplace.view_sales_order_filter
+msgid "From a marketplace"
+msgstr "З маркетплейсу"
+
+#. module: commerce_marketplace
+#: model_terms:ir.ui.view,arch_db:commerce_marketplace.view_sales_order_filter
+msgid "From a marketplace, to check"
+msgstr "З маркетплейсу, на перевірку"
+
+#. module: commerce_marketplace
+#: model_terms:ir.actions.act_window,help:commerce_marketplace.marketplace_listing_action
+msgid "From then on its price and stock follow Odoo, with the markup and the reserve set here."
+msgstr "Відтоді його ціна й залишок ідуть за Odoo, з націнкою і запасом, які задано тут."
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__id
+#: model:ir.model.fields,field_description:commerce_marketplace.field_sale_order__id
+#: model:ir.model.fields,field_description:commerce_marketplace.field_stock_picking__id
+msgid "ID"
+msgstr "ID"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__external_id
+msgid "ID on the marketplace"
+msgstr "ID на маркетплейсі"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__reserve
+msgid "Keep back"
+msgstr "Притримати"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__write_uid
+msgid "Last Updated by"
+msgstr "Востаннє оновив"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__write_date
+msgid "Last Updated on"
+msgstr "Останнє оновлення"
+
+#. module: commerce_marketplace
+#: model_terms:ir.actions.act_window,help:commerce_marketplace.marketplace_listing_action
+msgid "Link a product to its item on Rozetka or Prom"
+msgstr "Зв'яжіть товар із його позицією на Rozetka чи Prom"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_sale_order__marketplace
+#: model_terms:ir.ui.view,arch_db:commerce_marketplace.marketplace_listing_view_search
+msgid "Marketplace"
+msgstr "Маркетплейс"
+
+#. module: commerce_marketplace
+#: model:ir.ui.menu,name:commerce_marketplace.menu_marketplace_order
+msgid "Marketplace orders to check"
+msgstr "Маркетплейси: на перевірку"
+
+#. module: commerce_marketplace
+#: model:ir.module.module,shortdesc:base.module_commerce_marketplace
+msgid "Marketplaces"
+msgstr "Маркетплейси"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__markup
+msgid "Markup, %"
+msgstr "Націнка, %"
+
+#. module: commerce_marketplace
+#: model_terms:ir.actions.act_window,help:commerce_marketplace.marketplace_order_action
+msgid "Nothing to check"
+msgstr "Перевіряти нічого"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_sale_order__marketplace_order_ref
+msgid "Order on the marketplace"
+msgstr "Замовлення на маркетплейсі"
+
+#. module: commerce_marketplace
+#: model:ir.module.module,summary:base.module_commerce_marketplace
+msgid "Orders from Rozetka and Prom, prices and stock back to them"
+msgstr "Замовлення з Rozetka і Prom, ціни й залишки назад на них"
+
+#. module: commerce_marketplace
+#: model:ir.actions.act_window,name:commerce_marketplace.marketplace_order_action
+msgid "Orders from marketplaces to check"
+msgstr "Замовлення з маркетплейсів на перевірку"
+
+#. module: commerce_marketplace
+#: model_terms:ir.actions.act_window,help:commerce_marketplace.marketplace_order_action
+msgid "Orders of a marketplace that could not be confirmed at once wait here. Each says what is wrong with it."
+msgstr "Тут чекають замовлення з маркетплейсів, які не вдалося підтвердити одразу. У кожному написано, що з ним не так."
+
+#. module: commerce_marketplace
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__sale_order__marketplace_cancel_reason__no_stock
+msgid "Out of stock"
+msgstr "Немає на складі"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__price
+msgid "Price"
+msgstr "Ціна"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__problem
+msgid "Problem"
+msgstr "Проблема"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__product_id
+msgid "Product"
+msgstr "Товар"
+
+#. module: commerce_marketplace
+#: model:ir.model,name:commerce_marketplace.model_marketplace_listing
+msgid "Product on a marketplace"
+msgstr "Товар на маркетплейсі"
+
+#. module: commerce_marketplace
+#: model:ir.actions.act_window,name:commerce_marketplace.marketplace_listing_action
+#: model:ir.ui.menu,name:commerce_marketplace.menu_marketplace_listing
+msgid "Products on marketplaces"
+msgstr "Товари на маркетплейсах"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__marketplace_listing__marketplace__prom
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__sale_order__marketplace__prom
+msgid "Prom"
+msgstr "Prom"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__quantity
+msgid "Quantity"
+msgstr "Кількість"
+
+#. module: commerce_marketplace
+#: model_terms:ir.ui.view,arch_db:commerce_marketplace.marketplace_listing_view_search
+msgid "Refused by the marketplace"
+msgstr "Маркетплейс відмовив"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__marketplace_listing__marketplace__rozetka
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__sale_order__marketplace__rozetka
+msgid "Rozetka"
+msgstr "Rozetka"
+
+#. module: commerce_marketplace
+#: model:ir.model,name:commerce_marketplace.model_sale_order
+msgid "Sales Order"
+msgstr "Замовлення на продаж"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__sent_at
+msgid "Sent At"
+msgstr "Час надсилання"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__sent_price
+msgid "Sent Price"
+msgstr "Надіслана ціна"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,field_description:commerce_marketplace.field_marketplace_listing__sent_quantity
+msgid "Sent Quantity"
+msgstr "Надіслана кількість"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields,help:commerce_marketplace.field_marketplace_listing__reserve
+msgid "So many pieces are not offered here, for the case that two people buy the last one at the same moment."
+msgstr "Стільки штук тут не показуємо: раптом двоє куплять останню в ту саму мить."
+
+#. module: commerce_marketplace
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__sale_order__marketplace_cancel_reason__unreachable
+msgid "The customer cannot be reached"
+msgstr "Клієнт не відповідає"
+
+#. module: commerce_marketplace
+#: model:ir.model.fields.selection,name:commerce_marketplace.selection__sale_order__marketplace_cancel_reason__customer
+msgid "The customer changed their mind"
+msgstr "Клієнт передумав"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "The marketplace says the total is %(theirs).2f, here it is %(ours).2f"
+msgstr "На маркетплейсі сума %(theirs).2f, а тут %(ours).2f"
+
+#. module: commerce_marketplace
+#: model:ir.model.constraint,message:commerce_marketplace.constraint_marketplace_listing_markup_check
+msgid "The markup would make the price negative."
+msgstr "З такою націнкою ціна була б від'ємною."
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "The phone number is missing or wrong"
+msgstr "Номера телефону немає або він помилковий"
+
+#. module: commerce_marketplace
+#: model:ir.model.constraint,message:commerce_marketplace.constraint_marketplace_listing_reserve_check
+msgid "The reserve cannot be negative."
+msgstr "Запас не може бути від'ємним."
+
+#. module: commerce_marketplace
+#: model:ir.model.constraint,message:commerce_marketplace.constraint_marketplace_listing_external_unique
+msgid "This item of the marketplace is already linked."
+msgstr "Цю позицію маркетплейсу вже зв'язано."
+
+#. module: commerce_marketplace
+#: model:ir.model.constraint,message:commerce_marketplace.constraint_sale_order_marketplace_order_unique
+msgid "This order of the marketplace is already in Odoo."
+msgstr "Це замовлення маркетплейсу вже є в Odoo."
+
+#. module: commerce_marketplace
+#: model:ir.model.constraint,message:commerce_marketplace.constraint_marketplace_listing_product_unique
+msgid "This product is already on this marketplace."
+msgstr "Цей товар уже є на цьому маркетплейсі."
+
+#. module: commerce_marketplace
+#: model:ir.model,name:commerce_marketplace.model_stock_picking
+msgid "Transfer"
+msgstr "Переміщення"
+
+#. module: commerce_marketplace
+#. odoo-python
+#: code:addons/commerce_marketplace/models/sale_order.py:0
+msgid "Unknown product: %s"
+msgstr "Невідомий товар: %s"

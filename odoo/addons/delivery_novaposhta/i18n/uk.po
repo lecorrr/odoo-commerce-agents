@@ -1,0 +1,507 @@
+# Ukrainian translation of delivery_novaposhta.
+msgid ""
+msgstr ""
+"Project-Id-Version: delivery_novaposhta 20.0.1.0.0\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "%(branch)s takes parcels up to %(limit)g kg, and this one weighs %(weight)g kg."
+msgstr "%(branch)s приймає посилки до %(limit)g кг, а ця важить %(weight)g кг."
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,help:delivery_novaposhta.field_novaposhta_branch__max_weight
+msgid "0 means no limit."
+msgstr "0 означає без обмежень."
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_api_key
+msgid "API key"
+msgstr "Ключ API"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_delivery_carrier_form
+msgid "Account"
+msgstr "Обліковий запис"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__active
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__active
+msgid "Active"
+msgstr "Активно"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__area
+msgid "Area"
+msgstr "Область"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_arrived_at
+msgid "Arrived at the branch"
+msgstr "Прибула у відділення"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__stock_picking__novaposhta_state__arrived
+msgid "At the branch"
+msgstr "У відділенні"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__branch_ids
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__novaposhta_branch_id
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__novaposhta_branch__kind__branch
+msgid "Branch"
+msgstr "Відділення"
+
+#. module: delivery_novaposhta
+#: model:ir.model,name:delivery_novaposhta.model_novaposhta_branch
+msgid "Branch or parcel locker of Nova Poshta"
+msgstr "Відділення чи поштомат Нової пошти"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.novaposhta_branch_view_search
+msgid "Branches"
+msgstr "Відділення"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__novaposhta_cash_on_delivery
+msgid "Cash on delivery"
+msgstr "Післяплата"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_picking_form
+msgid "Check now"
+msgstr "Перевірити зараз"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "Choose the recipient's city in the order."
+msgstr "Виберіть у замовленні місто одержувача."
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__city_id
+msgid "City"
+msgstr "Місто"
+
+#. module: delivery_novaposhta
+#: model:ir.model,name:delivery_novaposhta.model_novaposhta_city
+msgid "City in the directory of Nova Poshta"
+msgstr "Місто в довіднику Нової пошти"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_description
+msgid "Contents of parcels"
+msgstr "Вміст посилок"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__create_uid
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__create_uid
+msgid "Created by"
+msgstr "Створив"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__create_date
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__create_date
+msgid "Created on"
+msgstr "Створено"
+
+#. module: delivery_novaposhta
+#: model:ir.model,name:delivery_novaposhta.model_delivery_carrier
+msgid "Delivery Method"
+msgstr "Спосіб доставки"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_payer
+msgid "Delivery is paid by"
+msgstr "За доставку платить"
+
+#. module: delivery_novaposhta
+#: model:ir.module.module,summary:base.module_delivery_novaposhta
+msgid "Delivery prices, waybills, tracking and the directory of branches of Nova Poshta"
+msgstr "Ціни доставки, накладні, відстеження й довідник відділень Нової пошти"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__display_name
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__display_name
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__display_name
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_directory__display_name
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__display_name
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__display_name
+msgid "Display Name"
+msgstr "Назва для відображення"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "Enter the API key of Nova Poshta in the delivery method «%s»."
+msgstr "Введіть ключ API Нової пошти у способі доставки «%s»."
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_free_until
+msgid "Free storage until"
+msgstr "Безкоштовне зберігання до"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__max_weight
+msgid "Heaviest parcel, kg"
+msgstr "Найважча посилка, кг"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__id
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__id
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__id
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_directory__id
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__id
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__id
+msgid "ID"
+msgstr "ID"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_status
+msgid "In Nova Poshta's words"
+msgstr "Словами Нової пошти"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.actions.act_window,help:delivery_novaposhta.novaposhta_branch_action
+msgid "It is renewed every night once a delivery method has the API key of Nova Poshta."
+msgstr "Він оновлюється щоночі, відколи спосіб доставки має ключ API Нової пошти."
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__kind
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__kind
+msgid "Kind"
+msgstr "Вид"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__write_uid
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__write_uid
+msgid "Last Updated by"
+msgstr "Востаннє оновив"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__write_date
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__write_date
+msgid "Last Updated on"
+msgstr "Останнє оновлення"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_checked_at
+msgid "Last checked"
+msgstr "Востаннє перевірено"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_delivery_carrier_form
+msgid "Load the sender"
+msgstr "Завантажити відправника"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_token
+msgid "Mark on the waybill"
+msgstr "Позначка на накладній"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__name
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__name
+msgid "Name"
+msgstr "Назва"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__delivery_carrier__delivery_type__novaposhta
+#: model:ir.module.module,shortdesc:base.module_delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_delivery_carrier_form
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_order_form
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_picking_form
+msgid "Nova Poshta"
+msgstr "Нова пошта"
+
+#. module: delivery_novaposhta
+#: model:ir.actions.act_window,name:delivery_novaposhta.novaposhta_branch_action
+#: model:ir.ui.menu,name:delivery_novaposhta.menu_novaposhta_branch
+msgid "Nova Poshta branches"
+msgstr "Відділення Нової пошти"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__novaposhta_city_id
+msgid "Nova Poshta city"
+msgstr "Місто Нової пошти"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/client.py:0
+msgid "Nova Poshta does not answer. Try again in a few minutes."
+msgstr "Нова пошта не відповідає. Спробуйте за кілька хвилин."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "Nova Poshta gave no number for the waybill."
+msgstr "Нова пошта не дала номера накладної."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "Nova Poshta needs: %s."
+msgstr "Новій пошті бракує: %s."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/novaposhta_directory.py:0
+msgid "Nova Poshta sent an empty directory. The old one stays."
+msgstr "Нова пошта надіслала порожній довідник. Лишаємо старий."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/client.py:0
+msgid "Nova Poshta: %s"
+msgstr "Нова пошта: %s"
+
+#. module: delivery_novaposhta
+#: model:ir.actions.server,name:delivery_novaposhta.cron_novaposhta_track_ir_actions_server
+msgid "Nova Poshta: check parcels on the way"
+msgstr "Нова пошта: перевірити посилки в дорозі"
+
+#. module: delivery_novaposhta
+#: model:ir.actions.server,name:delivery_novaposhta.cron_novaposhta_directory_ir_actions_server
+msgid "Nova Poshta: renew cities and branches"
+msgstr "Нова пошта: оновити міста й відділення"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__number
+msgid "Number"
+msgstr "Номер"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__number_order
+msgid "Number Order"
+msgstr "Порядок номера"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__stock_picking__novaposhta_state__in_transit
+msgid "On the way"
+msgstr "У дорозі"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_state
+msgid "Parcel"
+msgstr "Посилка"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__novaposhta_branch__kind__locker
+msgid "Parcel locker"
+msgstr "Поштомат"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.novaposhta_branch_view_search
+msgid "Parcel lockers"
+msgstr "Поштомати"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_picking_search
+msgid "Parcel refused"
+msgstr "Від посилки відмовилися"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_picking_search
+msgid "Parcel waits at the branch"
+msgstr "Посилка чекає у відділенні"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_delivery_carrier_form
+msgid "Parcels"
+msgstr "Посилки"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__delivery_type
+msgid "Provider"
+msgstr "Провайдер"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__stock_picking__novaposhta_state__received
+msgid "Received"
+msgstr "Отримано"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__delivery_carrier__novaposhta_payer__recipient
+msgid "Recipient"
+msgstr "Одержувач"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__novaposhta_first_name
+msgid "Recipient's first name"
+msgstr "Ім'я одержувача"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__novaposhta_last_name
+msgid "Recipient's last name"
+msgstr "Прізвище одержувача"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_sale_order__novaposhta_phone
+msgid "Recipient's phone"
+msgstr "Телефон одержувача"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__ref
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__ref
+msgid "Ref"
+msgstr "Ref"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__stock_picking__novaposhta_state__refused
+msgid "Refused or not collected"
+msgstr "Відмова або не забрали"
+
+#. module: delivery_novaposhta
+#: model:ir.model,name:delivery_novaposhta.model_novaposhta_directory
+msgid "Renewal of the directory of Nova Poshta"
+msgstr "Оновлення довідника Нової пошти"
+
+#. module: delivery_novaposhta
+#: model:ir.model,name:delivery_novaposhta.model_sale_order
+msgid "Sales Order"
+msgstr "Замовлення на продаж"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_branch__seen_at
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_novaposhta_city__seen_at
+msgid "Seen At"
+msgstr "Коли бачили"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_sender_ref
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__delivery_carrier__novaposhta_payer__sender
+msgid "Sender"
+msgstr "Відправник"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_sender_contact_ref
+msgid "Sender's contact person"
+msgstr "Контактна особа відправника"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_sender_phone
+msgid "Sender's phone"
+msgstr "Телефон відправника"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_sender_city_id
+msgid "Sent from"
+msgstr "Звідки відправляємо"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_delivery_carrier__novaposhta_sender_branch_id
+msgid "Sent from branch"
+msgstr "З якого відділення"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "Set where parcels are sent from in the delivery method «%s»."
+msgstr "Вкажіть у способі доставки «%s», звідки їдуть посилки."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "The account of this key has no sender."
+msgstr "В облікового запису з цим ключем немає відправника."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/sale_order.py:0
+msgid "The branch %s is in another city."
+msgstr "Відділення %s в іншому місті."
+
+#. module: delivery_novaposhta
+#: model_terms:ir.actions.act_window,help:delivery_novaposhta.novaposhta_branch_action
+msgid "The directory is empty"
+msgstr "Довідник порожній"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "The sender %s has no contact person."
+msgstr "У відправника %s немає контактної особи."
+
+#. module: delivery_novaposhta
+#: model:ir.model.constraint,message:delivery_novaposhta.constraint_novaposhta_branch_ref_unique
+msgid "This branch is already in the directory."
+msgstr "Це відділення вже є в довіднику."
+
+#. module: delivery_novaposhta
+#: model:ir.model.constraint,message:delivery_novaposhta.constraint_novaposhta_city_ref_unique
+msgid "This city is already in the directory."
+msgstr "Це місто вже є в довіднику."
+
+#. module: delivery_novaposhta
+#: model:ir.model,name:delivery_novaposhta.model_stock_picking
+msgid "Transfer"
+msgstr "Переміщення"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,field_description:delivery_novaposhta.field_stock_picking__novaposhta_ref
+msgid "Waybill ID"
+msgstr "ID накладної"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__stock_picking__novaposhta_state__created
+msgid "Waybill created"
+msgstr "Накладну створено"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields.selection,name:delivery_novaposhta.selection__stock_picking__novaposhta_state__cancelled
+msgid "Waybill deleted"
+msgstr "Накладну видалено"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_order_form
+msgid "Where to"
+msgstr "Куди"
+
+#. module: delivery_novaposhta
+#: model_terms:ir.ui.view,arch_db:delivery_novaposhta.view_order_form
+msgid "Who collects it"
+msgstr "Хто забирає"
+
+#. module: delivery_novaposhta
+#: model:ir.model.fields,help:delivery_novaposhta.field_sale_order__novaposhta_phone
+msgid "Without it the parcel goes to the phone on the customer's card."
+msgstr "Якщо порожньо, посилка їде на номер із картки клієнта."
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "the branch parcels are sent from"
+msgstr "відділення, з якого їдуть посилки"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "the recipient's branch"
+msgstr "відділення одержувача"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "the recipient's first and last name"
+msgstr "імені й прізвища одержувача"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "the recipient's phone"
+msgstr "телефону одержувача"
+
+#. module: delivery_novaposhta
+#. odoo-python
+#: code:addons/delivery_novaposhta/models/delivery_carrier.py:0
+msgid "the sender"
+msgstr "відправника"
+
+#. module: delivery_novaposhta
+#: model:product.template,name:delivery_novaposhta.product_delivery_novaposhta_product_template
+msgid "Доставка Новою поштою"
+msgstr "Доставка Новою поштою"
