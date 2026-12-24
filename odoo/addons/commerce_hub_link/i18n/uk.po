@@ -1,0 +1,258 @@
+# Ukrainian translation of commerce_hub_link.
+msgid ""
+msgstr ""
+"Project-Id-Version: commerce_hub_link 20.0.1.0.0\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "%(where)s.%(key)s must be %(expected)s."
+msgstr "%(where)s.%(key)s: має бути %(expected)s."
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "%s is for an integration account only."
+msgstr "%s: лише для службового облікового запису."
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "%s must be an object."
+msgstr "%s: має бути об'єкт."
+
+#. module: commerce_hub_link
+#: model:res.groups,name:commerce_hub_link.group_automation_account
+msgid "Account of automations"
+msgstr "Обліковий запис автоматизацій"
+
+#. module: commerce_hub_link
+#: model:res.groups,name:commerce_hub_link.group_hub_account
+msgid "Account of the hub"
+msgstr "Обліковий запис хаба"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__attempts
+msgid "Attempts"
+msgstr "Спроби"
+
+#. module: commerce_hub_link
+#: model:res.groups.privilege,name:commerce_hub_link.privilege_commerce_hub
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.res_config_settings_view_form
+msgid "Commerce hub"
+msgstr "Хаб магазину"
+
+#. module: commerce_hub_link
+#: model:ir.module.module,shortdesc:base.module_commerce_hub_link
+msgid "Commerce hub link"
+msgstr "Зв'язок із хабом магазину"
+
+#. module: commerce_hub_link
+#: model:ir.actions.server,name:commerce_hub_link.cron_send_events_ir_actions_server
+msgid "Commerce hub: send events"
+msgstr "Хаб магазину: надіслати події"
+
+#. module: commerce_hub_link
+#: model:ir.model,name:commerce_hub_link.model_res_config_settings
+msgid "Config Settings"
+msgstr "Налаштування"
+
+#. module: commerce_hub_link
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.res_config_settings_view_form
+msgid "Connection"
+msgstr "З'єднання"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__create_uid
+msgid "Created by"
+msgstr "Створив"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__create_date
+msgid "Created on"
+msgstr "Створено"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__display_name
+#: model:ir.model.fields,field_description:commerce_hub_link.field_res_config_settings__display_name
+msgid "Display Name"
+msgstr "Назва для відображення"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__uuid
+msgid "Event ID"
+msgstr "ID події"
+
+#. module: commerce_hub_link
+#: model:ir.model,name:commerce_hub_link.model_commerce_outbox
+msgid "Event for the hub"
+msgstr "Подія для хаба"
+
+#. module: commerce_hub_link
+#: model:ir.actions.act_window,name:commerce_hub_link.commerce_outbox_action
+#: model:ir.ui.menu,name:commerce_hub_link.menu_commerce_outbox
+msgid "Events for the hub"
+msgstr "Події для хаба"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,help:commerce_hub_link.field_commerce_outbox__topic
+msgid "Events of one topic are sent one after another."
+msgstr "Події однієї теми йдуть одна за одною."
+
+#. module: commerce_hub_link
+#: model_terms:ir.actions.act_window,help:commerce_hub_link.commerce_outbox_action
+msgid "Every event has reached the hub"
+msgstr "Усі події дійшли до хаба"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields.selection,name:commerce_hub_link.selection__commerce_outbox__state__failed
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.commerce_outbox_view_search
+msgid "Gave up"
+msgstr "Не вдалося"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_res_config_settings__commerce_hub_url
+msgid "Hub address"
+msgstr "Адреса хаба"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__id
+#: model:ir.model.fields,field_description:commerce_hub_link.field_res_config_settings__id
+msgid "ID"
+msgstr "ID"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__kind
+msgid "Kind"
+msgstr "Вид"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__last_error
+msgid "Last Error"
+msgstr "Остання помилка"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__write_uid
+msgid "Last Updated by"
+msgstr "Востаннє оновив"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__write_date
+msgid "Last Updated on"
+msgstr "Останнє оновлення"
+
+#. module: commerce_hub_link
+#: model:res.groups,comment:commerce_hub_link.group_automation_account
+msgid "May call the methods written for n8n over the JSON-2 API. Give it to a portal user, never to a person."
+msgstr "Може викликати методи для n8n через JSON-2 API. Давайте її користувачеві порталу, а не людині."
+
+#. module: commerce_hub_link
+#: model:res.groups,comment:commerce_hub_link.group_hub_account
+msgid "May call the methods written for the hub over the JSON-2 API. Give it to a portal user, never to a person."
+msgstr "Може викликати методи для хаба через JSON-2 API. Давайте її користувачеві порталу, а не людині."
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__next_attempt_at
+msgid "Next Attempt At"
+msgstr "Наступна спроба"
+
+#. module: commerce_hub_link
+#: model:res.groups.privilege,placeholder:commerce_hub_link.privilege_commerce_hub
+msgid "No"
+msgstr "Ні"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__payload
+msgid "Payload"
+msgstr "Вміст"
+
+#. module: commerce_hub_link
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.commerce_outbox_view_list
+msgid "Send again"
+msgstr "Надіслати ще раз"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields.selection,name:commerce_hub_link.selection__commerce_outbox__state__sent
+msgid "Sent"
+msgstr "Надіслано"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__sent_at
+msgid "Sent At"
+msgstr "Час надсилання"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_res_config_settings__commerce_hub_secret
+msgid "Shared secret"
+msgstr "Спільний секрет"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__state
+msgid "State"
+msgstr "Стан"
+
+#. module: commerce_hub_link
+#: model:ir.module.module,summary:base.module_commerce_hub_link
+msgid "The account, the settings and the outgoing events that connect Odoo to the hub"
+msgstr "Обліковий запис, налаштування й вихідні події, які з'єднують Odoo з хабом"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields,field_description:commerce_hub_link.field_commerce_outbox__topic
+msgid "Topic"
+msgstr "Тема"
+
+#. module: commerce_hub_link
+#: model:ir.model.fields.selection,name:commerce_hub_link.selection__commerce_outbox__state__pending
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.commerce_outbox_view_search
+msgid "Waiting"
+msgstr "Очікування"
+
+#. module: commerce_hub_link
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.res_config_settings_view_form
+msgid "Where replies of operators and approvals of orders are sent"
+msgstr "Куди йдуть відповіді операторів і рішення щодо замовлень"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "a UUID"
+msgstr "UUID"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "a list of 1 to %s objects"
+msgstr "список, від 1 до %s об'єктів"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "a number from %(low)s to %(high)s"
+msgstr "число від %(low)s до %(high)s"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "a text of 1 to %s characters"
+msgstr "текст, від 1 до %s символів"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "a time in UTC, such as 2026-12-24 09:30:00"
+msgstr "час за UTC, наприклад 2026-12-24 09:30:00"
+
+#. module: commerce_hub_link
+#: model_terms:ir.ui.view,arch_db:commerce_hub_link.res_config_settings_view_form
+msgid "http://hub:8060"
+msgstr "http://hub:8060"
+
+#. module: commerce_hub_link
+#. odoo-python
+#: code:addons/commerce_hub_link/access.py:0
+msgid "one of: %s"
+msgstr "одне з: %s"

@@ -1,0 +1,25 @@
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.commerce.hub</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='user_default_rights']" position="after">
+                <block title="Commerce hub" name="commerce_hub" groups="base.group_system">
+                    <setting string="Connection" help="Where replies of operators and approvals of orders are sent">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="commerce_hub_url" class="col-lg-4 o_light_label"/>
+                                <field name="commerce_hub_url" placeholder="http://hub:8060"/>
+                            </div>
+                            <div class="row">
+                                <label for="commerce_hub_secret" class="col-lg-4 o_light_label"/>
+                                <field name="commerce_hub_secret" password="True"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

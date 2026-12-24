@@ -9,5 +9,9 @@
     "depends": ["base_setup", "mail"],
     "data": [
         "security/commerce_hub_groups.xml",
+        "security/ir.access.csv",
+        "data/ir_cron.xml",
+        "views/commerce_outbox_views.xml",
+        "views/res_config_settings_views.xml",
     ],
 }

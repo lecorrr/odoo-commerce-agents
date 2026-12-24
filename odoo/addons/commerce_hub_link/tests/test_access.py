@@ -76,7 +76,7 @@ class TestAccess(HubCase):
     def test_the_hub_account_reads_nothing_by_itself(self):
         partner = self.env["res.partner"].create({"name": "Olena", "phone": "+380670000001"})
         self.assertFalse(self.hub_env["res.partner"].search([("id", "=", partner.id)]))
-        for model in ("ir.config_parameter", "ir.cron"):
+        for model in ("commerce.outbox", "ir.config_parameter", "ir.cron"):
             with self.subTest(model=model), self.assertRaises(AccessError):
                 self.hub_env[model].search([])
 
