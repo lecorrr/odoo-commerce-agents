@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-25)
 
 - Fixed: `make demo` and `make check` stopped with "Pool overlaps with other one on this address space"
   on a machine with many projects in Docker. The containers now have addresses from the range that is
