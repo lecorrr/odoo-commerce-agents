@@ -1,0 +1,54 @@
+<odoo>
+    <record id="view_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.assistant</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="delivery_novaposhta.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_assistant_approve" type="object" string="Approve" class="oe_highlight" invisible="assistant_review != 'to_review'" context="{'assistant_note_seen': assistant_note}"/>
+            </xpath>
+            <!-- Odoo's own buttons would only answer that the order waits for a check. -->
+            <xpath expr="//button[@name='action_confirm'][@id]" position="attributes">
+                <attribute name="invisible" add="assistant_review == 'to_review'" separator=" or "/>
+            </xpath>
+            <xpath expr="//button[@name='action_confirm'][not(@id)]" position="attributes">
+                <attribute name="invisible" add="assistant_review == 'to_review'" separator=" or "/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-info mb-0" role="alert" invisible="assistant_review != 'to_review'">
+                    <div><strong>Drafted by the assistant. The customer has confirmed it and waits for your check.</strong></div>
+                    <field name="assistant_note" class="oe_inline" invisible="not assistant_note"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="assistant_conversation_id" invisible="not assistant_conversation_id"/>
+                <field name="assistant_review" invisible="not assistant_review"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter" model="ir.ui.view">
+        <field name="name">sale.order.search.assistant</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="assistant_to_review" string="Drafted by the assistant, to check" domain="[('assistant_review', '=', 'to_review')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="assistant_order_action" model="ir.actions.act_window">
+        <field name="name">Orders to check</field>
+        <field name="path">orders-to-check</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('assistant_review', '!=', False)]</field>
+        <field name="context">{'search_default_assistant_to_review': 1, 'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to check</p>
+            <p>Orders that customers confirmed in a chat wait here until a person approves them.</p>
+        </field>
+    </record>
+</odoo>

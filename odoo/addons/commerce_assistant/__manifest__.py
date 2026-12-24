@@ -14,6 +14,7 @@
         "data/ir_cron.xml",
         "views/assistant_conversation_views.xml",
         "views/assistant_article_views.xml",
+        "views/sale_order_views.xml",
         "views/menus.xml",
     ],
     "assets": {

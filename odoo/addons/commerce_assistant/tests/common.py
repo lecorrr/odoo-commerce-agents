@@ -53,3 +53,23 @@ class AssistantCase(HubCase, NovaPoshtaCase):
     def waiting(self, conversation=None, reason="complaint", at=None, **about):
         handoff = {"reason": reason, "summary": "Намет прийшов з діркою", "at": at or self.utc()}
         return self.sync(conversation, state="waiting", handoff=handoff, **about)
+
+    def proposal(self, conversation=None, **changes):
+        return {
+            "id": str(uuid.uuid4()),
+            "conversation": conversation.hub_ref if conversation else None,
+            "customer": {"first_name": "Олена", "last_name": "Коваленко", "phone": "+380670000001"},
+            "delivery": {"branch_ref": "lviv-5"},
+            "payment": "cash_on_delivery",
+            "lines": [{"sku": "TENT-2", "quantity": 1, "price": "4200.00"}, {"sku": "STOVE-1", "quantity": 2, "price": "850.00"}],
+            **changes,
+        }
+
+    def quotation(self, conversation=None, **changes):
+        reply = self.hub_env["sale.order"].hub_create_quotation(self.proposal(conversation, **changes))
+        return self.env["sale.order"].search([("name", "=", reply["order"])])
+
+    def approve(self, order):
+        """Press the button as the open form does: it sends the note that the person has read."""
+        order = order.with_user(self.operator)
+        order.with_context(assistant_note_seen=order.assistant_note).action_assistant_approve()

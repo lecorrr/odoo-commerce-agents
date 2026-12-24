@@ -34,3 +34,10 @@ class TestApi(AssistantCase, HttpCase):
         self.assertEqual(self.ask("product.product/hub_offers", None, skus=["TENT-2"]).status_code, 401)
         self.assertEqual(self.ask("product.product/hub_offers", "wrong", skus=["TENT-2"]).status_code, 401)
         self.assertEqual(self.ask("product.product/hub_offers", self.key(self.operator), skus=["TENT-2"]).status_code, 403)
+
+    def test_mistakes_have_their_own_status(self):
+        key = self.key(self.hub_user)
+        wrong = self.ask("sale.order/hub_create_quotation", key, proposal={"id": "x"})
+        self.assertEqual(wrong.status_code, 422)
+        self.assertIn("proposal.id", wrong.json()["message"])
+        self.assertEqual(self.ask("sale.order/hub_order_status", key, number="S1").status_code, 422)

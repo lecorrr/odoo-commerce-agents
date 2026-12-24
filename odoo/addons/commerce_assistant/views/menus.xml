@@ -1,6 +1,7 @@
 <odoo>
     <menuitem id="menu_assistant_root" name="Assistant" web_icon="commerce_assistant,static/description/icon.png" groups="group_operator" sequence="6">
         <menuitem id="menu_assistant_conversations" name="Conversations" action="assistant_conversation_action" sequence="10"/>
+        <menuitem id="menu_assistant_orders" name="Orders to check" action="assistant_order_action" sequence="20"/>
         <menuitem id="menu_assistant_articles" name="Articles" action="assistant_article_action" sequence="30"/>
     </menuitem>
 </odoo>

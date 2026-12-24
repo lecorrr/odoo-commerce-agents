@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from freezegun import freeze_time
 
+from odoo import fields
 from odoo.exceptions import AccessError, ConcurrencyError, UserError, ValidationError
 from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
@@ -26,6 +27,13 @@ class TestConversation(AssistantCase):
         sees_nothing = patch.object(self.registry["assistant.conversation"], "search", lambda chats, *args, **more: chats.browse())
         with sees_nothing, mute_logger("odoo.sql_db"), self.assertRaises(ConcurrencyError), self.env.cr.savepoint():
             self.sync(conversation)
+
+    def test_an_order_stored_in_the_same_moment_joins_its_chat_later(self):
+        conversation = self.sync()
+        order = self.quotation(conversation)
+        order.assistant_conversation_id = False
+        self.sync(conversation)
+        self.assertEqual(conversation.order_ids, order)
 
     def test_the_delivery_of_a_message_is_corrected_later_and_its_words_are_not(self):
         message = self.message("assistant", delivery="queued")
@@ -121,6 +129,15 @@ class TestConversation(AssistantCase):
             messages = changes.pop("messages", [])
             with self.subTest(message=message), self.assertRaisesRegex(ValidationError, message), self.env.cr.savepoint():
                 self.sync(messages=messages, **changes)
+
+    def test_a_chat_is_forgotten_after_a_year_and_its_order_is_not(self):
+        old, recent = self.sync(messages=[self.message()]), self.sync(messages=[self.message()])
+        order = self.env["sale.order"].create({"partner_id": self.env.user.partner_id.id, "assistant_conversation_id": old.id})
+        now = fields.Datetime.now()
+        old.last_message_at, recent.last_message_at = now - timedelta(days=366), now - timedelta(days=364)
+        self.env["assistant.conversation"]._gc_old()
+        self.assertEqual((old.exists() | recent.exists(), order.exists()), (recent, order))
+        self.assertFalse(self.env["assistant.message"].search([("conversation_id", "=", old.id)]))
 
     def test_who_reads_the_chats(self):
         conversation = self.sync(messages=[self.message()])

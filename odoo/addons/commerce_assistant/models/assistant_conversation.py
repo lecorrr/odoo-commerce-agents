@@ -51,6 +51,8 @@ class AssistantConversation(models.Model):
     last_message_at = fields.Datetime(readonly=True, index=True)
     last_message = fields.Char(readonly=True)
     draft_reply = fields.Text(string="Your reply", copy=False)
+    order_ids = fields.One2many("sale.order", "assistant_conversation_id", string="Orders")
+    order_count = fields.Integer(compute="_compute_order_count")
 
     _hub_ref_unique = models.UniqueIndex("(hub_ref)", "This conversation is already in Odoo.")
     _waiting_idx = models.Index("(answer_before) WHERE state = 'waiting' AND is_late IS NOT TRUE")
@@ -61,6 +63,11 @@ class AssistantConversation(models.Model):
         for conversation in self:
             name = conversation.customer_name or self.env._("Customer")
             conversation.display_name = f"{name}, {channels.get(conversation.channel, '')}"
+
+    @api.depends("order_ids")
+    def _compute_order_count(self):
+        for conversation in self:
+            conversation.order_count = len(conversation.order_ids)
 
     # What an operator does
 
@@ -107,6 +114,11 @@ class AssistantConversation(models.Model):
         self.sudo().state = "closed"
         self._tell_hub("close")
 
+    def action_view_orders(self):
+        self.ensure_one()
+        action = self.env["ir.actions.actions"]._for_xml_id("sale.action_quotations_with_onboarding")
+        return {**action, "domain": [("id", "in", self.order_ids.ids)], "context": {"create": False}}
+
     def _handled_by_me(self):
         self.check_access("write")
         self.sudo().write({"state": "operator", "user_id": self.env.user.id})
@@ -137,6 +149,9 @@ class AssistantConversation(models.Model):
         if not conversation:
             channel = about.choice("channel", dict(CHANNELS))
             conversation = self.create({"hub_ref": hub_ref, "channel": channel, "revision": -1})
+        # An order can get here before its chat, or in the same moment, when neither sees the other.
+        orders = self.env["sale.order"].search([("assistant_conversation_ref", "=", hub_ref), ("assistant_conversation_id", "=", False)])
+        orders.assistant_conversation_id = conversation
         conversation._apply(about)
         self.env["assistant.message"]._store(conversation, messages)
         conversation._announce()
