@@ -9,6 +9,7 @@ from psycopg import AsyncConnection
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from commerce_hub.store.catalogue import Catalogue, Cursors, Knowledge
 from commerce_hub.store.connection import Connection
 from commerce_hub.store.conversations import Conversations, Messages
 from commerce_hub.store.jobs import Jobs
@@ -25,6 +26,9 @@ class Transaction:
     jobs: Jobs = field(init=False)
     proposals: Proposals = field(init=False)
     traces: Traces = field(init=False)
+    catalogue: Catalogue = field(init=False)
+    knowledge: Knowledge = field(init=False)
+    cursors: Cursors = field(init=False)
 
     def __post_init__(self) -> None:
         self.conversations = Conversations(self.connection)
@@ -32,6 +36,9 @@ class Transaction:
         self.jobs = Jobs(self.connection)
         self.proposals = Proposals(self.connection)
         self.traces = Traces(self.connection)
+        self.catalogue = Catalogue(self.connection)
+        self.knowledge = Knowledge(self.connection)
+        self.cursors = Cursors(self.connection)
 
 
 class Database:
