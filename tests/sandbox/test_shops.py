@@ -3,7 +3,7 @@
 import tomllib
 from pathlib import Path
 
-SHOP_FILE = Path(__file__).parents[2] / "demo" / "shop.toml"
+from tests.sandbox.conftest import SHOP_FILE
 
 
 def test_the_file_of_the_shop_is_complete() -> None:
