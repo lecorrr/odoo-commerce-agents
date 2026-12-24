@@ -1,0 +1,103 @@
+{
+  "id": "TeamNotice000001",
+  "name": "Новини хаба в чат команди",
+  "nodes": [
+    {
+      "id": "news-from-the-hub",
+      "name": "News from the hub",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "team-notice",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "team-notice",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TeamNoticeToken1",
+          "name": "Токен, з яким хаб приходить у n8n"
+        }
+      }
+    },
+    {
+      "id": "write-the-message",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Before every script here. The messages are HTML: n8n's Telegram node would otherwise send them\n// as Markdown, where one underscore in a name or an error makes Telegram refuse the whole message.\nconst safe = (value, longest = 300) =>\n\tString(value ?? '').slice(0, longest)\n\t\t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst link = (path, title) => `<a href=\"<<ODOO_PUBLIC_URL>>/odoo/${path}\">${title}</a>`;\nconst message = (...lines) => [{ json: { text: lines.filter(Boolean).join('\\n') } }];\nconst money = (value) => Number(value).toLocaleString('uk-UA', { maximumFractionDigits: 0 });\nconst NAMES = {\n\tchannel: 'Канал', reason: 'Причина', why: 'Причина', marketplace: 'Маркетплейс',\n\tid: 'Номер замовлення там', order: 'Замовлення', action: 'Дія', tracking: 'Накладна',\n\tgoods: 'Товари', text: 'Текст', error: 'Помилка', attempts: 'Спроб',\n};\nconst WORDS = {\n\tchannel: { web: 'сайт', telegram: 'Telegram', instagram: 'Instagram', messenger: 'Messenger' },\n\treason: {\n\t\tasked_for_person: 'просить людину',\n\t\tcomplaint: 'скарга',\n\t\treturn: 'повернення або обмін',\n\t\torder_change: 'зміна замовлення',\n\t\tunknown_answer: 'помічник не знає відповіді',\n\t\tassistant_failed: 'помічник не впорався',\n\t\tbudget: 'денний бюджет помічника вичерпано',\n\t},\n\tmarketplace: { rozetka: 'Rozetka', prom: 'Prom' },\n\taction: { accept: 'прийняти', cancel: 'скасувати', ship: 'передати номер накладної' },\n};\nconst { kind, title, details = {} } = $input.first().json.body;\nconst { waiting_since: since, problems = [], conversation, job, ...facts } = details;\nconst chats = link('chats', 'Відкрити чати в Odoo');\nconst advice = {\n\tcustomer_waits: link('chats', 'Відповісти в Odoo'),\n\torder_failed: chats,\n\torder_to_check: link('marketplace-orders-to-check', 'Перевірити в Odoo'),\n\tcancelled_too_late: 'Поверніть посилку в кабінеті Нової пошти або домовтеся з покупцем.',\n\tassistant_silent: chats,\n\tnews_not_delivered:\n\t\t'Програмі Meta дозволяє писати лише добу після повідомлення клієнта, а людині сім днів. ' +\n\t\t`Напишіть самі або зателефонуйте. ${chats}`,\n\tnot_sent: `У чатах ці повідомлення позначено як недоставлені. ${chats}`,\n\tonec_failed: '1С надішле файл ще раз під час наступного обміну.',\n\troutine_failed: 'Хаб пробує далі сам. Який сервіс не відповідає, скаже <code>make status</code>.',\n\tjob_failed: `Виконати ще раз: <code>docker compose exec api hub retry ${safe(job)}</code>`,\n};\nreturn message(\n\t`<b>${safe(title)}</b>`,\n\t// A new kind of news must not get lost because nobody has taught n8n about it.\n\t...Object.entries(facts).filter(([, value]) => value !== null).map(\n\t\t([name, value]) => `${safe(NAMES[name] ?? name)}: ${safe(WORDS[name]?.[value] ?? value)}`,\n\t),\n\tsince && `Чекає з ${DateTime.fromISO(since).setZone('<<TIME_ZONE>>').toFormat('HH:mm')}`,\n\t...problems.slice(0, 10).map((problem) => `• ${safe(problem, 200)}`),\n\tconversation && `ID у хабі: ${safe(conversation)}`,\n\tadvice[kind.split(':')[0]],\n);"
+      }
+    },
+    {
+      "id": "tell-the-team",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "chatId": "<<TEAM_CHAT_ID>>",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "TeamTelegram0001",
+          "name": "Telegram: чат команди"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "News from the hub": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "<<TIME_ZONE>>",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "executionTimeout": 300,
+    "errorWorkflow": "ErrorAlert000001"
+  }
+}

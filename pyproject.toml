@@ -93,12 +93,14 @@ extend-immutable-calls = ["fastapi.Depends", "typer.Option", "typer.Argument"]
 "src/commerce_hub/store/**" = ["S608"]
 "tests/store/**" = ["S608"]
 "evals/**" = ["T20"]
+# Expressions of n8n, which stay in one piece.
+"n8n/**" = ["E501", "INP001"]
 
 [tool.mypy]
 strict = true
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
-files = ["src", "tests", "evals"]
+files = ["src", "tests", "evals", "n8n/build_workflows.py"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
