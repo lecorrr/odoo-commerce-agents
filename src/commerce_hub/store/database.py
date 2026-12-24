@@ -12,6 +12,7 @@ from psycopg_pool import AsyncConnectionPool
 from commerce_hub.store.connection import Connection
 from commerce_hub.store.conversations import Conversations, Messages
 from commerce_hub.store.jobs import Jobs
+from commerce_hub.store.orders import Proposals, Traces
 
 
 @dataclass(slots=True)
@@ -22,11 +23,15 @@ class Transaction:
     conversations: Conversations = field(init=False)
     messages: Messages = field(init=False)
     jobs: Jobs = field(init=False)
+    proposals: Proposals = field(init=False)
+    traces: Traces = field(init=False)
 
     def __post_init__(self) -> None:
         self.conversations = Conversations(self.connection)
         self.messages = Messages(self.connection)
         self.jobs = Jobs(self.connection)
+        self.proposals = Proposals(self.connection)
+        self.traces = Traces(self.connection)
 
 
 class Database:
