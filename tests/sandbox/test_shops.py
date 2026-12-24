@@ -1,6 +1,8 @@
 """Rozetka, Prom, KeyCRM and 1C as the hub's adapters meet them in the demo."""
 
+import asyncio
 import tomllib
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -26,8 +28,10 @@ from commerce_hub.contracts import (
     Proposal,
 )
 from commerce_hub.errors import Refused, Unavailable
+from sandbox import onec
 from sandbox.app import create_sandbox
 from sandbox.shop import read_shop
+from tests.house import SECRETS
 from tests.sandbox.conftest import ROOT, SHOP_FILE, URL, World
 
 BOTH = pytest.mark.parametrize("name", ["rozetka", "prom"])
@@ -138,6 +142,9 @@ async def test_a_token_of_yesterday_is_renewed(world: World) -> None:
     await rozetka.check()
     world.house.clock.advance(hours=25)
     assert (await rozetka.orders(None, None)).rows == ()
+
+
+# KeyCRM
 
 
 def keycrm(world: World) -> KeyCrm:
@@ -256,6 +263,54 @@ async def test_a_wrong_key_is_trouble_that_passes_once_it_is_put_right(world: Wo
     prom = Prom(world.sandbox, f"{URL}/prom/api/v1", "wrong", now=world.house.clock)
     with pytest.raises(Unavailable, match="401"):
         await prom.check()
+
+
+# 1C
+
+
+async def test_1c_sends_its_products_and_takes_the_orders(world: World) -> None:
+    world.house.office.onec_documents = [document(7)]
+    shop = read_shop(SHOP_FILE)
+    now = datetime(2026, 12, 24, 12, 0)  # noqa: DTZ001  # 1C writes its local time
+    files = {
+        "import.xml": onec.import_xml(shop, now),
+        "offers.xml": onec.offers_xml(shop, now),
+    }
+    with httpx.Client(timeout=30) as client:
+        player = onec.OneC(client, f"{world.hub_url}/1c/exchange")
+        exchange = asyncio.create_task(
+            asyncio.to_thread(player.exchange, "1c", SECRETS["onec_password"], files)
+        )
+        while not exchange.done():
+            await world.house.work("onec_import")
+            await asyncio.sleep(0.05)
+        orders = await exchange
+    rows = world.house.office.onec_rows
+    products = [row for kind, row in rows if kind == "product"]
+    offers = {row["ref"]: row for kind, row in rows if kind == "offer"}
+    assert len(products) == len(offers) == len(shop.variants)
+    tent = next(row for row in products if row["sku"] == "TENT-K2-GRN")
+    assert (tent["name"], tent["category"]) == ("НАМЕТ КАРПАТИ 2 зел.", "Намети")
+    assert offers[tent["ref"]]["price"] == "4200.00"  # the retail price, not the purchase one
+    assert "S00007" in orders
+    assert world.house.office.onec_taken == [7]
+
+
+async def test_1c_with_a_wrong_password_is_told_so(world: World) -> None:
+    with httpx.Client(timeout=30) as client:
+        player = onec.OneC(client, f"{world.hub_url}/1c/exchange")
+        with pytest.raises(onec.ExchangeError, match="401"):
+            await asyncio.to_thread(player.exchange, "1c", "wrong", {})
+
+
+def document(number: int) -> dict[str, object]:
+    return {
+        "id": number, "number": f"S{number:05d}", "date": "2026-12-24", "time": "10:00:00",
+        "currency": "UAH", "total": "4200.00", "cancelled": False, "comment": "",
+        "customer": {"id": 1, "name": "Олена Коваленко", "phone": "+380670000001"},
+        "lines": [{"ref": "1", "sku": "TENT-K2-GRN", "name": "Намет", "quantity": 1,
+                   "price": "4200.00", "total": "4200.00"}],
+    }  # fmt: skip
 
 
 def test_the_file_of_the_shop_is_complete() -> None:
