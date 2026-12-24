@@ -4,6 +4,7 @@ import re
 import shutil
 import stat
 import subprocess
+from ipaddress import IPv4Network
 from pathlib import Path
 
 import pytest
@@ -75,6 +76,18 @@ def test_a_deleted_address_of_the_sandbox_does_not_come_back_to_a_real_shop(
         written["ROZETKA_URL"] == written["ROZETKA_USERNAME"] == written["ROZETKA_PASSWORD"] == ""
     )
     assert written["WEB_PORT"] == "3060"
+
+
+def test_the_containers_get_addresses_that_docker_gives_to_no_other_project(project: Path) -> None:
+    """It hands out the private ranges by itself, and refuses two networks that overlap."""
+    make_env(project)
+    script = (ROOT / "scripts" / "test-odoo.sh").read_text(encoding="utf-8")
+    shop = IPv4Network(settings(project)["SUBNET"])
+    odoo_tests = IPv4Network(re.findall(r"--subnet (\S+)", script)[0])
+    reserved_for_tests = IPv4Network("198.18.0.0/15")
+    assert shop.subnet_of(reserved_for_tests)
+    assert odoo_tests.subnet_of(reserved_for_tests)
+    assert not shop.overlaps(odoo_tests)
 
 
 def test_the_demo_of_keycrm_is_settings_that_the_hub_takes(project: Path) -> None:

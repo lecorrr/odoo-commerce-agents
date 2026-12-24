@@ -127,6 +127,7 @@ it goes there again.
 | `setup.py` fills Odoo once and then leaves it alone | People change prices, texts and settings in Odoo, and an update must not undo that |
 | Module files decide about an upgrade, not their version | Odoo upgrades what has a higher version. A change without one would be left out silently |
 | `make up` changes the hub's tables first, then Odoo, then the keys, then everything else | The old hub works with the new tables, and the new one may need a method that only the new modules have |
+| The containers have addresses from 198.18.0.0/15, which is reserved for tests | Docker gives the private ranges to networks by itself, one after another, and refuses two that overlap. On a machine with some fifteen projects the shop's own range was taken, and nothing started |
 | A health check asks about its own program only | `make up` waits until all of them are well. When the website called itself ill because the hub was away, one short outage stopped the next upgrade |
 
 ## Threat model

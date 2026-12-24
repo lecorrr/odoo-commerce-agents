@@ -44,7 +44,8 @@ texts() {
     ' "$1" | LC_ALL=C sort -u
 }
 
-docker network create "$name" > /dev/null
+# From the range that is reserved for tests, as SUBNET in .env.example, and beside it.
+docker network create --subnet 198.18.60.64/26 "$name" > /dev/null
 docker run --detach --label "$name" --network "$name" --network-alias database \
     --tmpfs /var/lib/postgresql --env POSTGRES_USER=odoo --env POSTGRES_PASSWORD=odoo \
     pgvector/pgvector:pg18-trixie postgres -c fsync=off -c max_connections=200 > /dev/null

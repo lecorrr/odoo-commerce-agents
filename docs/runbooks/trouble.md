@@ -90,6 +90,7 @@ one of these is the reason:
 | A message in Instagram or Messenger is refused because of the time | Meta lets the program write for a day after the customer's last message, and a person for seven days. After that only a call is left |
 | Nova Poshta refuses a waybill | A red message says why, and the delivery stays open. Most often it is the phone, the weight or the branch. When several deliveries are validated at once, the reason is in the messages of the one that was refused: repair it and press «Send to Shipper» |
 | `The database holds the … shop, and .env describes the … one` | `.env` was changed from the invented shop to a real one or back. Each needs a database of its own: [going live](../GO_LIVE.md#3-the-settings), section 3 |
+| `Pool overlaps with other one on this address space` | Another network on this machine has the addresses of the shop's. Put free ones into `SUBNET` in `.env`, such as `198.18.61.0/26`, and start again |
 | `no space left on device` | `docker system df` shows who took it. `docker builder prune` frees the build cache, and old folders in `backups/` can go when restic has them |
 | The bill for the model grows | `DAILY_BUDGET_USD` is the ceiling for a day. After it every chat goes to a person |
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `make demo` and `make check` stopped with "Pool overlaps with other one on this address space"
+  on a machine with many projects in Docker. The containers now have addresses from the range that is
+  reserved for tests, which Docker gives to nobody by itself. An `.env` of 0.1.0 keeps the old ones: put
+  `SUBNET=198.18.60.0/26` there.
+
 ## 0.1.0 (2026-12-24)
 
 - The assistant: answers on the website, in Telegram, Instagram and Facebook Messenger from the shop's

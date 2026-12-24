@@ -211,7 +211,7 @@ services:
     environment:
       <<: *hub-settings
       # The website and Caddy, which are in this network, say who the visitor is.
-      TRUSTED_PROXIES: ${SUBNET:-172.31.60.0/24}
+      TRUSTED_PROXIES: ${SUBNET:?run make env first}
     ports: ["127.0.0.1:${HUB_PORT:-8060}:8060"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8060/ready', timeout=4)"]
@@ -365,7 +365,7 @@ networks:
   default:
     ipam:
       config:
-        - subnet: ${SUBNET:-172.31.60.0/24}
+        - subnet: ${SUBNET:?run make env first}
 
 volumes:
   postgres:
