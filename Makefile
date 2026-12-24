@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check test test-db test-odoo
+.PHONY: help install format check test test-db test-odoo env
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -7,6 +7,8 @@ unexport PYTHONPATH
 export TEST_DATABASE_URL ?= postgresql://test:test@127.0.0.1:5461/test
 
 help:
+	@echo "Run it for real (docs/GO_LIVE.md)"
+	@echo "  env         write .env with new secrets, or add what a new version needs"
 	@echo "Change it"
 	@echo "  install     install the packages of the lock file"
 	@echo "  check       format, linter, types and tests; needs Docker for PostgreSQL"
@@ -43,3 +45,6 @@ test: test-db
 
 test-odoo:
 	@scripts/test-odoo.sh
+
+env:
+	@scripts/env.sh
