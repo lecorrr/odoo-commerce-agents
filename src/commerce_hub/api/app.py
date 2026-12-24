@@ -8,7 +8,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from commerce_hub.api import webhooks
+from commerce_hub.api import webhooks, website
 from commerce_hub.api.access import Doors
 from commerce_hub.errors import BadExchange, HubError, Unavailable
 from commerce_hub.wiring import VERSION, App
@@ -38,7 +38,8 @@ def create_api(opening: AbstractAsyncContextManager[App]) -> FastAPI:
         openapi_url=None,
     )
     api.state.doors = Doors()
-    api.include_router(webhooks.router)
+    for router in (webhooks.router, website.router):
+        api.include_router(router)
     api.add_exception_handler(HubError, _hub_error)
     return api
 
