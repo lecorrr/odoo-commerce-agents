@@ -25,6 +25,7 @@ test-db:
 check: test-db
 	uv run ruff format --check .
 	uv run ruff check .
+	uv run lint-imports
 	uv run mypy
 	uv run pytest
 

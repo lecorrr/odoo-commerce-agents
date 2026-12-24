@@ -108,3 +108,23 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 filterwarnings = ["error"]
+
+[tool.importlinter]
+root_packages = ["commerce_hub"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Adapters do not know each other"
+type = "independence"
+modules = [
+    "commerce_hub.adapters.channels",
+    "commerce_hub.adapters.llm",
+    "commerce_hub.adapters.backoffice",
+    "commerce_hub.adapters.marketplaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "The core does no I/O"
+type = "forbidden"
+source_modules = ["commerce_hub.core", "commerce_hub.contracts", "commerce_hub.errors"]
+forbidden_modules = ["anthropic", "fastapi", "httpx", "openai", "psycopg", "sqlalchemy", "typer", "uvicorn"]
