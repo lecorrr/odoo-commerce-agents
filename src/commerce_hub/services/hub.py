@@ -1,7 +1,7 @@
 """All services put together. What they talk to comes from outside, so tests bring stand-ins."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -23,7 +23,9 @@ from commerce_hub.ports import (
     TeamNotifier,
 )
 from commerce_hub.services.assistant import Assistant
+from commerce_hub.services.automation import Automation
 from commerce_hub.services.desk import Desk, Now
+from commerce_hub.services.housekeeping import Housekeeping, Retention
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.intake import Intake
 from commerce_hub.services.marketplaces import Marketplaces, MarketplaceSync
@@ -76,12 +78,14 @@ class Rules:
     longest_answer: timedelta = timedelta(seconds=60)
     onec_price_type: str = "Роздрібна"
     index_every: timedelta = timedelta(minutes=1)
+    retention: Retention = field(default_factory=Retention)
 
 
 @dataclass(frozen=True, slots=True)
 class Hub:
     intake: Intake
     office_events: OfficeEvents
+    automation: Automation
     onec: OneC | None
     queue: Queue
     crews: tuple[Crew, ...]
@@ -108,11 +112,12 @@ def build_hub(
         **_system_works(database, outside, onec),
         "notify": Work(Notices(outside.notifier).run, attempts=8),
     }
-    routines = _routines(database, outside, rules)
+    routines = _routines(database, outside, rules, now)
     slow = frozenset({"onec_import"} if onec else ()) | frozenset(routines)
     return Hub(
         intake=Intake(database, desk, now, messages_per_minute=rules.messages_per_minute),
         office_events=OfficeEvents(database, desk),
+        automation=Automation(database, desk, rules.shop, now),
         onec=onec,
         queue=Queue(database, signals, works, routines),
         crews=(
@@ -194,10 +199,11 @@ def _system_works(database: Database, outside: Outside, onec: OneC | None) -> di
     return works
 
 
-def _routines(database: Database, outside: Outside, rules: Rules) -> dict[str, Routine]:
+def _routines(database: Database, outside: Outside, rules: Rules, now: Now) -> dict[str, Routine]:
     indexing = Indexing(
         database, outside.office, outside.library, outside.lemmatizer, outside.embedder
     )
+    housekeeping = Housekeeping(database, now, rules.retention)
     routines = {
         "index_products": Routine(
             indexing.products, rules.index_every, title="оновлення товарів для помічника"
@@ -208,6 +214,9 @@ def _routines(database: Database, outside: Outside, rules: Rules) -> dict[str, R
             timedelta(minutes=1),
             longest_pause=timedelta(minutes=1),
             title="оновлення статей для помічника",
+        ),
+        "housekeeping": Routine(
+            housekeeping.run, timedelta(hours=1), title="видалення старих даних"
         ),
     }
     if outside.system:

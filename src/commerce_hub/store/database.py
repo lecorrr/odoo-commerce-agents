@@ -15,6 +15,7 @@ from commerce_hub.store.conversations import Conversations, Messages
 from commerce_hub.store.exchange import Exchange
 from commerce_hub.store.jobs import Jobs
 from commerce_hub.store.orders import Proposals, Traces
+from commerce_hub.store.statistics import Statistics
 
 
 @dataclass(slots=True)
@@ -31,6 +32,7 @@ class Transaction:
     knowledge: Knowledge = field(init=False)
     cursors: Cursors = field(init=False)
     exchange: Exchange = field(init=False)
+    statistics: Statistics = field(init=False)
 
     def __post_init__(self) -> None:
         self.conversations = Conversations(self.connection)
@@ -42,6 +44,7 @@ class Transaction:
         self.knowledge = Knowledge(self.connection)
         self.cursors = Cursors(self.connection)
         self.exchange = Exchange(self.connection)
+        self.statistics = Statistics(self.connection)
 
 
 class Database:

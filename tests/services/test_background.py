@@ -1,20 +1,26 @@
 """What the hub does without being asked: copies, marketplaces, 1C, reminders, cleaning."""
 
 import asyncio
+import logging
 from collections.abc import Sequence
+from datetime import timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 
 from commerce_hub.adapters.lemmas import UkrainianLemmatizer
 from commerce_hub.contracts import (
     Article,
+    Channel,
     Listing,
     MarketplaceLine,
     MarketplaceOrder,
     Page,
+    Parcel,
 )
 from commerce_hub.errors import BadExchange, Refused, Unavailable
+from commerce_hub.services.automation import Reminder, ReviewRequest
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.search import Search
 from commerce_hub.store.database import Database
@@ -331,6 +337,17 @@ async def test_a_cancelled_order_is_cancelled_in_odoo(house: House) -> None:
     assert house.office.cancelled_orders == ["1"]
 
 
+async def test_an_order_can_be_cancelled_after_the_hub_has_forgotten_it(house: House) -> None:
+    house.marketplace.pages = [Page(rows=(order("1"),)), Page(rows=(order("1", cancelled=True),))]
+    await run(house, ORDERS)
+    house.clock.advance(days=8)
+    await run(house, frozenset({"housekeeping"}))
+    await run(house, ORDERS)
+    await house.work()
+    # Odoo hears of it in any case, and only Odoo knows whether the order is there.
+    assert house.office.cancelled_orders == ["1"]
+
+
 async def test_an_order_that_was_sent_before_the_hub_came_stays_where_it_is(house: House) -> None:
     house.marketplace.pages = [
         Page(rows=(order("1", is_sent=True), order("2"), order("3", is_sent=True, cancelled=True)))
@@ -487,3 +504,78 @@ async def test_orders_count_as_taken_only_after_1c_says_so(house: House) -> None
     await onec.orders_taken("s1")
     await onec.orders_taken("s1")
     assert house.office.onec_taken == [7]
+
+
+# Reminders for n8n
+
+PARCEL = Parcel(number="2045", state="arrived", city="Львів", branch="Відділення №5")
+
+
+async def test_a_reminder_reaches_the_customer_once(house: House) -> None:
+    house.model.says("Вітаю!")
+    await house.ask("Привіт")
+    chat = await house.chat()
+    notice = Reminder(kind="parcel_waits", conversation=chat.id, order="S1", parcel=PARCEL)
+    assert await house.hub.automation.notify(notice)
+    assert await house.hub.automation.notify(notice)
+    review = ReviewRequest(kind="review", conversation=chat.id, order="S1")
+    assert await house.hub.automation.notify(review)
+    await house.work()
+    assert ["досі чекає" in text for text in house.sender.texts[-2:]] == [True, False]
+    assert "відгук: https://nebokrai.example." in house.sender.texts[-1]
+
+
+async def test_a_reminder_that_cannot_arrive_is_left_to_a_person(house: House) -> None:
+    house.model.says("Вітаю!")
+    await house.ask("Привіт", channel=Channel.MESSENGER)
+    chat = await house.chat(channel=Channel.MESSENGER)
+    house.clock.advance(hours=25)
+    notice = Reminder(kind="parcel_waits", conversation=chat.id, order="S1", parcel=PARCEL)
+    assert not await house.hub.automation.notify(notice)
+    unknown = notice.model_copy(update={"conversation": uuid4()})
+    assert not await house.hub.automation.notify(unknown)
+
+
+async def test_the_numbers_of_a_day(house: House) -> None:
+    house.model.says("Вітаю!")
+    await house.ask("Привіт")
+    house.model.calls("handoff_to_operator", reason="asked_for_person", summary="Хоче людину")
+    await house.ask("Людину!")
+    start = house.clock() - timedelta(hours=1)
+    digest = await house.hub.automation.digest(start, start + timedelta(days=1))
+    assert digest == {
+        "conversations": {"telegram": 1},
+        "answers": {"replied": 1, "handed_over": 1},
+        "cost_usd": 0.02,
+        "waiting_now": 1,
+        "failed_jobs": 0,
+    }
+    assert (await house.hub.automation.digest(start - timedelta(days=1), start))["answers"] == {}
+
+
+# Cleaning
+
+
+async def test_old_things_are_forgotten(house: House, caplog: pytest.LogCaptureFixture) -> None:
+    house.model.says("Вітаю!")
+    await house.ask("Привіт")
+    await house.customer("Свіже", chat_id="43")
+    old = house.clock() - timedelta(days=400)
+    async with house.database.transaction() as tx:
+        await tx.connection.execute(
+            "UPDATE conversations SET last_customer_at = %s, episode_started_at = %s"
+            " WHERE chat_id = '42'",
+            (old, old),
+        )
+        await tx.connection.execute("UPDATE inbound_events SET received_at = %s", (old,))
+        await tx.cursors.move("onec_orders:s1", "[1]")
+        await tx.connection.execute(
+            "UPDATE cursors SET moved_at = %s WHERE name LIKE 'onec%%'", (old,)
+        )
+    with caplog.at_level(logging.INFO):
+        await run(house, frozenset({"housekeeping"}))
+    assert "forgot 1 conversations, 2 events, 1 exchanges of 1C" in caplog.text
+    async with house.database.transaction() as tx:
+        assert await tx.conversations.find(Channel.TELEGRAM, "42") is None
+        assert await tx.conversations.find(Channel.TELEGRAM, "43") is not None
+        assert await tx.cursors.get("catalogue") is not None
