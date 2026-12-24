@@ -1,0 +1,741 @@
+# What the search has to bring for a question, before any model reads it.
+# article: "file#heading", the empty heading is the text before the first one. product: any of the SKUs.
+# origin "blind": by a writer who saw only the articles and the price list, and not the system.
+# held_out: written by another such writer when the way of searching was settled, to check that choice.
+# Seven of theirs that were close to one of the first writer's are left out.
+
+[[article]]
+question = "палатку в стіралку можна? вся в болоті після походу"
+answer = ["care#Намет"]
+origin = "blind"
+
+[[article]]
+question = "Доброго вечора. Дитина вилила какао на спальник, той що літній Полонина. Підкажіть, будь ласка, як його випрати, щоб не зіпсувати"
+answer = ["care#Синтетичний спальник"]
+origin = "blind"
+
+[[article]]
+question = "пуховый спальник после каждого похода стирать надо или не стоит?"
+answer = ["care#Пуховий спальник"]
+origin = "blind"
+
+[[article]]
+question = "до весни спальник хай лежить скручений в чохлі чи краще дістати"
+answer = ["care#Як зберігати"]
+origin = "blind"
+
+[[article]]
+question = "матрасик за ніч здуваеться, десь мабуть дірочка. як знайти і чим заклеїти"
+answer = ["care#Прокол надувного килимка"]
+origin = "blind"
+
+[[article]]
+question = "іду на вихідні, дві ночівлі. 65 літрів не забагто?"
+answer = ["choosing-a-backpack#Об'єм"]
+origin = "blind"
+
+[[article]]
+question = "важу 52 кг, скільки максимум можна на себе вантажити щоб спина не відпала"
+answer = ["choosing-a-backpack#Вага з речами"]
+origin = "blind"
+
+[[article]]
+question = "після походу плечі просто відвалюються, може я рюкзак якось не так вдягаю"
+answer = ["choosing-a-backpack#Спина й пояс"]
+origin = "blind"
+
+[[article]]
+question = "Сину вісім, хоче сам нести свої речі, як дорослий) Який рюкзак йому підійде?"
+answer = ["choosing-a-backpack#Для невисоких і для дітей"]
+origin = "blind"
+
+[[article]]
+question = "на спальнику дві цифри, +5 і 0. на яку орієнтуватись?"
+answer = ["choosing-a-sleeping-bag#Яка температура потрібна"]
+origin = "blind"
+
+[[article]]
+question = "йдемо вперше, обіцяють дощі. є сенс доплачувати за пуховий?"
+answer = ["choosing-a-sleeping-bag#Пух чи синтетика"]
+origin = "blind"
+
+[[article]]
+question = "рост 188, в обычный спальник влезу или нужен длинный"
+answer = ["choosing-a-sleeping-bag#Довжина"]
+origin = "blind"
+
+[[article]]
+question = "спальник наче теплий а від землі все одно тягне холодом, шо робити"
+answer = ["choosing-a-sleeping-bag#Килимок важить не менше"]
+origin = "blind"
+
+[[article]]
+question = "нас троє, їдемо машиною на озеро на тиждень. трьохмісної вистачить чи буде тісно?"
+answer = ["choosing-a-tent#Скільки місць"]
+origin = "blind"
+
+[[article]]
+question = "а нашо та зимова палатка, хіба звичайна в лютому не вистоїть?"
+answer = ["choosing-a-tent#Сезон"]
+origin = "blind"
+
+[[article]]
+question = "3000 мм это нормально или протечет в первый же ливень"
+answer = ["choosing-a-tent#Водостійкість"]
+origin = "blind"
+
+[[article]]
+question = "палатка три кіла на двох, сильно важко буде нести?"
+answer = ["choosing-a-tent#Вага"]
+origin = "blind"
+
+[[article]]
+question = "два виходи в палатці це реально зручно чи просто маркетинг"
+answer = ["choosing-a-tent#Один чи два входи"]
+origin = "blind"
+
+[[article]]
+question = "відправляєте тільки новою чи укрпоштою теж?"
+answer = ["delivery#"]
+origin = "blind"
+
+[[article]]
+question = "від якої сумми пересилка за ваш рахунок"
+answer = ["delivery#Скільки коштує"]
+origin = "blind"
+
+[[article]]
+question = "если сейчас закажу, сегодня отправите или уже завтра?"
+answer = ["delivery#Коли відправляємо"]
+origin = "blind"
+
+[[article]]
+question = "рюкзак на 65 влізе в той ящик нової пошти що біля підїзду?"
+answer = ["delivery#Поштомати"]
+origin = "blind"
+
+[[article]]
+question = "я у відрядженні до пятниці, посилку назад не завернуть?"
+answer = ["delivery#Як довго чекає посилка"]
+origin = "blind"
+
+[[article]]
+question = "Добрий день! Ми зараз з дітьми у Польщі. Чи можете надіслати спальники сюди? За пересилку доплачу"
+answer = ["delivery#Чи відправляємо за кордон"]
+origin = "blind"
+
+[[article]]
+question = "лишились довгі балончики від плитки, до вашої горєлки підійдуть?"
+answer = ["gas#Які балони підходять"]
+origin = "blind"
+
+[[article]]
+question = "четверо, 6 днів автономки. скільки балонів закладати?"
+answer = ["gas#На скільки вистачає балона"]
+origin = "blind"
+
+[[article]]
+question = "взимку балон на ніч де краще тримати, щоб зранку горів"
+answer = ["gas#У мороз"]
+origin = "blind"
+
+[[article]]
+question = "а в тамбурі палатки готувати можна? не вчадієм?"
+answer = ["gas#Чи можна готувати в наметі"]
+origin = "blind"
+
+[[article]]
+question = "без предоплати відправляєте?"
+answer = ["payment#", "payment#При отриманні"]
+origin = "blind"
+
+[[article]]
+question = "можна на пошті спочтаку відкрити глянути, а тоді вже платити?"
+answer = ["payment#При отриманні"]
+origin = "blind"
+
+[[article]]
+question = "хочу зразу оплатити, куди гроші скидати?"
+answer = ["payment#Наперед"]
+origin = "blind"
+
+[[article]]
+question = "Доброго дня. Хочемо придбати ліхтарі на підприємство, оплата безготівкова, бухгалтерії потрібні всі папери. Чи працюєте ви так?"
+answer = ["payment#Для ФОП і компаній"]
+origin = "blind"
+
+[[article]]
+question = "розсрочка від моно є?"
+answer = ["payment#Розстрочка, валюта й закордонні картки"]
+origin = "blind"
+
+[[article]]
+question = "купила чоловіку рюкзак а йому колір не зайшов. бірки на місці, не ношений. поміняєте?"
+answer = ["returns#Товар не підійшов"]
+origin = "blind"
+
+[[article]]
+question = "прислали 45 літрів замість 65!! і шо, назад теж я маю платити?"
+answer = ["returns#Хто платить за пересилання"]
+origin = "blind"
+
+[[article]]
+question = "я вам спальник еще в понедельник обратно отправил, когда деньги вернете??"
+answer = ["returns#Коли повернуться гроші"]
+origin = "blind"
+
+[[article]]
+question = "аптечку розкрила глянути шо там, тепер уже не здам?"
+answer = ["returns#Чого не приймаємо назад"]
+origin = "blind"
+
+[[article]]
+question = "хочу здати карімат назад, куди слати і шо для цього треба"
+answer = ["returns#Як оформити"]
+origin = "blind"
+
+[[article]]
+question = "ви в києві де знаходитесь? хочу приїхати поміряти рюкзак"
+answer = ["shop#"]
+origin = "blind"
+
+[[article]]
+question = "в суботу хтось живий відповідає чи тільки бот"
+answer = ["shop#Коли працюємо"]
+origin = "blind"
+
+[[article]]
+question = "на розетці ви є? маю там бонуси"
+answer = ["shop#Де нас знайти"]
+origin = "blind"
+
+[[article]]
+question = "вже третій раз у вас беру, скидочка якась буде?"
+answer = ["shop#Знижки"]
+origin = "blind"
+
+[[article]]
+question = "а можна палтку не купляти, а взяти в оренду на вихідні?"
+answer = ["shop#Чи даємо речі напрокат"]
+origin = "blind"
+
+[[article]]
+question = "скіки гарантії на повербанк?"
+answer = ["warranty#Строк гарантії"]
+origin = "blind"
+
+[[article]]
+question = "на лямці рюкзака нитки полізли після першого ж походу. це гарантійний випадок?"
+answer = ["warranty#Що покриває"]
+origin = "blind"
+
+[[article]]
+question = "искра от костра прожгла палатку, по гарантии поменяете?"
+answer = ["warranty#Чого не покриває"]
+origin = "blind"
+
+[[article]]
+question = "фонарик перестав заряжатись. якщо відправлю вам, скільки чекати поки зробите?"
+answer = ["warranty#Що робити"]
+origin = "blind"
+
+[[article]]
+question = "палатці 4 роки, тріснула дуга. берете в ремонт чи викидати?"
+answer = ["warranty#Платний ремонт"]
+origin = "blind"
+
+[[article]]
+question = "Скільки коштує доставка до Львова?"
+answer = ["delivery#Скільки коштує"]
+origin = "author"
+
+[[article]]
+question = "Від якої суми безкоштовна доставка?"
+answer = ["delivery#Скільки коштує"]
+origin = "author"
+
+[[article]]
+question = "Коли прийде моя посилка, якщо замовлю в неділю?"
+answer = ["delivery#Коли відправляємо"]
+origin = "author"
+
+[[article]]
+question = "Чи можна забрати замовлення самому?"
+answer = ["delivery#Кур'єр і самовивіз"]
+origin = "author"
+
+[[article]]
+question = "Скільки днів є на повернення?"
+answer = ["returns#Товар не підійшов"]
+origin = "author"
+
+[[article]]
+question = "Яка гарантія на намети?"
+answer = ["warranty#Строк гарантії"]
+origin = "author"
+
+[[article]]
+question = "Чи працюєте ви з ПДВ?"
+answer = ["payment#Для ФОП і компаній"]
+origin = "author"
+
+[[article]]
+question = "Чи є у вас промокоди?"
+answer = ["shop#Знижки"]
+origin = "author"
+
+[[article]]
+question = "До якої температури горить газ?"
+answer = ["gas#У мороз"]
+origin = "author"
+
+[[article]]
+question = "Як прати намет?"
+answer = ["care#Намет"]
+origin = "author"
+
+[[article]]
+question = "Доброго вечора! Підкажіть, будь ласка, якою поштою ви відправляєте? Живу в невеличкому містечку на Волині, переживаю, чи до нас взагалі доставляють."
+answer = ["delivery#"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "в корзині вийшло на 3400, доставка безплатна чи ще зверху платити?"
+answer = ["delivery#Скільки коштує"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "заказ подтвердили еще утром а ттн так и нет. сегодня отправите или как"
+answer = ["delivery#Коли відправляємо"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "рюгзак на 65 л в почтомат влізе? відділення від мене далеко"
+answer = ["delivery#Поштомати"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "Вибачте що турбую, посилка вже прийшла, а я ще тиждень у відрядженні. Її не відправлять назад, поки мене нема?"
+answer = ["delivery#Як довго чекає посилка"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "я з києва, можна просто підїхати на склад і забрати"
+answer = ["delivery#Кур'єр і самовивіз"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "без предоплати можна? бо мене вже раз кинули в інтернеті"
+answer = ["payment#", "payment#При отриманні"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "зп аж у пятницю( притримаєте палатку пару днів? потім зразу скину на рахунок"
+answer = ["payment#Наперед"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "Добрий день! Беремо спорядження для співробітників, оплата буде з рахунку фірми. Які документи ви надаєте і чи працюєте з ПДВ? Дякую."
+answer = ["payment#Для ФОП і компаній"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "подарила чоловіку рюкзак а йому малий. скільик в мене днів щоб поміняти"
+answer = ["returns#Товар не підійшов"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "замовляла зелений а прислали помаранчевий! і шо я ще й назад за свої гроші маю відправляти??"
+answer = ["returns#Хто платить за пересилання"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "я вам намет ще минулого тижня назад відправив. гроші де???"
+answer = ["returns#Коли повернуться гроші"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "лишився майже повний балон, всього раз чай варили. можна вам назад здати?"
+answer = ["returns#Чого не приймаємо назад"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "передумала щодо ліхтарика, хочу повернути. з чого почати і куди слати"
+answer = ["returns#Як оформити"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "павербанк брав у травні, гарантйія ще діє?"
+answer = ["warranty#Строк гарантії"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "ваша палатка протекла в першу ж зливу!! це гарантійний випадок чи сам винен?"
+answer = ["warranty#Що покриває"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "посиділи біля багаття і тепер на тенті дірка від вуглинки(( по гарантії таке міняєте?"
+answer = ["warranty#Чого не покриває"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "На рюкзак ще діє гарантія, тріснув фастекс на поясі. Скільки днів займе ремонт? Через три тижні виходимо на маршрут, дуже хочу встигнути."
+answer = ["warranty#Що робити"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "палатке четвертый год, сломалась дуга. чините такое или на выброс"
+answer = ["warranty#Платний ремонт"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "а де у вас магазин? хочу приїхати помацати намети бо по фото не розумію"
+answer = ["shop#"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "вы на розетке есть? хочу бонусы потратить"
+answer = ["shop#Де нас знайти"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "Вітаю! Нас у турклубі 14 людей і всі хочуть однакові палиці. Якщо візьмемо гуртом, зробите дешевше?"
+answer = ["shop#Знижки"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "намет треба на одні вихідні, купувати шкода. в оренду даєте?"
+answer = ["shop#Чи даємо речі напрокат"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "мала вилила какао на спальнік, він синтетичний. на скількох градусах прати і чи можна ополіскувач?"
+answer = ["care#Синтетичний спальник"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "как стирать пуховый спальник если сушилки дома нет"
+answer = ["care#Пуховий спальник"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "до літа нікуди не йдемо, спалник може лежати складений в чохлі чи йому від цього гірше"
+answer = ["care#Як зберігати"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "маю 4 цангові балони з минулого року, на пальник іскра стануть?"
+answer = ["gas#Які балони підходять"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "йдемо вдвох на 6 днів, зранку кава ввечері каша. скльки балонів брати?"
+answer = ["gas#На скільки вистачає балона"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "на різдво йдемо на говерлу, обіцяють -12. горєлка взагалі запалиться?"
+answer = ["gas#У мороз"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "якщо буде дощ можна чай прямо в наметі зварити? іду вперше не смійтесь)"
+answer = ["gas#Чи можна готувати в наметі"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "Добрий день! Хочу подарувати хлопцю рюкзак, він ходить у гори на вихідні з ночівлею. Я в цьому нічого не тямлю, скільки літрів йому треба?"
+answer = ["choosing-a-backpack#Об'єм"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "доньці 8 років, хоче в похід свій рюкзак. який їй брати?"
+answer = ["choosing-a-backpack#Для невисоких і для дітей"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "на спальнику пише -5 і -11, на яку цифру дивитись? іду в жовтні"
+answer = ["choosing-a-sleeping-bag#Яка температура потрібна"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "їду в гори перший раз. пуховий спальник під 8 тисяч, воно того варте чи взяти дешевший?"
+answer = ["choosing-a-sleeping-bag#Пух чи синтетика"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "підкажіть пліз зріст 192, який спальник брати щоб ноги не впирались"
+answer = ["choosing-a-sleeping-bag#Довжина"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "Добрий день, спальник у мене теплий, але на останній ночівлі все одно змерзла, наче від самої землі тягне. Може, я щось роблю не так?"
+answer = ["choosing-a-sleeping-bag#Килимок важить не менше"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "їдемо вдвох на озеро на тиждень, палатку поставимо раз і все. двухмісної хватить?"
+answer = ["choosing-a-tent#Скільки місць"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "ходимо тільки влітку і в вересні, нащо мені зимовий намет за 8900? звичайний не витримає?"
+answer = ["choosing-a-tent#Сезон"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "палатка 3000 мм це норм чи потече в зливу? і чого дно аж 5000"
+answer = ["choosing-a-tent#Водостійкість"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "сколько должна весить палатка на двоих если все тащить на себе"
+answer = ["choosing-a-tent#Вага"]
+origin = "blind"
+held_out = true
+
+[[article]]
+question = "нащо в наметі на двох аж два виходи? чоловік каже що це зайва вага"
+answer = ["choosing-a-tent#Один чи два входи"]
+origin = "blind"
+held_out = true
+
+[[product]]
+question = "двухместная палатка на лето, чтоб не тяжелая"
+answer = ["TENT-K2-GRN", "TENT-K2-ORG"]
+origin = "blind"
+
+[[product]]
+question = "TENT-K2-ORG ще є?"
+answer = ["TENT-K2-ORG"]
+origin = "blind"
+
+[[product]]
+question = "палатка на двох дорослих і малого 5 років"
+answer = ["TENT-K3-GRN"]
+origin = "blind"
+
+[[product]]
+question = "палатка яку на хребті взимку не здує"
+answer = ["TENT-G2-RED"]
+origin = "blind"
+
+[[product]]
+question = "велика палатка щоб стояти на весь зріст, їздимо машиною"
+answer = ["TENT-S4-BLU"]
+origin = "blind"
+
+[[product]]
+question = "спальники щоб два зістебнути в один, нам з дружиною"
+answer = ["BAG-P5-R", "BAG-P5-L"]
+origin = "blind"
+
+[[product]]
+question = "полонина +5 на зріст 190"
+answer = ["BAG-P5-L"]
+origin = "blind"
+
+[[product]]
+question = "спальнік полоніна -5"
+answer = ["BAG-P0-R"]
+origin = "blind"
+
+[[product]]
+question = "горгани -10 скільки коштують?"
+answer = ["BAG-G10-R"]
+origin = "blind"
+
+[[product]]
+question = "карімат найдешевший"
+answer = ["MAT-FOAM-10"]
+origin = "blind"
+
+[[product]]
+question = "надувний килимок до 500 г, R від 3"
+answer = ["MAT-AIR-R32"]
+origin = "blind"
+
+[[product]]
+question = "ночуємо на снігу, шо підстелити під спальник?"
+answer = ["MAT-AIR-R58"]
+origin = "blind"
+
+[[product]]
+question = "чорнагора 65 синій"
+answer = ["PACK-65-BLU"]
+origin = "blind"
+
+[[product]]
+question = "рюкзак на дві ночі в гори, щоб не величезний"
+answer = ["PACK-45-BLK"]
+origin = "blind"
+
+[[product]]
+question = "рюкзачок під ноут і щоб на велику їздити"
+answer = ["PACK-25-GRN", "PACK-25-ORG"]
+origin = "blind"
+
+[[product]]
+question = "найлегша горєлка яка є"
+answer = ["STOVE-ISKRA"]
+origin = "blind"
+
+[[product]]
+question = "є щось типу джетбойла?"
+answer = ["STOVE-VATRA"]
+origin = "blind"
+
+[[product]]
+question = "газ для горєлки, балон шо накручується"
+answer = ["GAS-230"]
+origin = "blind"
+
+[[product]]
+question = "каструлька зі сковорідкою на двох в похід"
+answer = ["COOK-SET-2"]
+origin = "blind"
+
+[[product]]
+question = "термос татові на рибалку, десь на літр"
+answer = ["THERMO-10"]
+origin = "blind"
+
+[[product]]
+question = "thermo-05"
+answer = ["THERMO-05"]
+origin = "blind"
+
+[[product]]
+question = "щоб воду з річки можна було пити"
+answer = ["FILTER-01"]
+origin = "blind"
+
+[[product]]
+question = "фонарик на голову"
+answer = ["LAMP-HEAD"]
+origin = "blind"
+
+[[product]]
+question = "лампа коли вимикають світло, і щоб телефон від неї зарядити"
+answer = ["LAMP-CAMP"]
+origin = "blind"
+
+[[product]]
+question = "повербанк на 20000 чтоб быстро заряжал"
+answer = ["POWER-20"]
+origin = "blind"
+
+[[product]]
+question = "палки чтобы колени на спуске не болели"
+answer = ["POLE-PLAI"]
+origin = "blind"
+
+[[product]]
+question = "гамак щоб комарі не зжерли"
+answer = ["HAMMOCK-NET"]
+origin = "blind"
+
+[[product]]
+question = "бинти пластирі, щоб все одразу в одному наборі"
+answer = ["FIRSTAID-1"]
+origin = "blind"
+
+[[product]]
+question = "шось від дощу шоб і рюкзак закрило, до 700 грн"
+answer = ["PONCHO-GRN"]
+origin = "blind"
+
+[[product]]
+question = "йдемо на байдарках, треба щоб речі не намокли"
+answer = ["DRY-10", "DRY-20", "DRY-40"]
+origin = "blind"
+
+[[product]]
+question = "dry 40 є в наявності"
+answer = ["DRY-40"]
+origin = "blind"
+
+[[product]]
+question = "пєнка під попу на привал"
+answer = ["SEAT-FOAM"]
+origin = "blind"
+
+[[product]]
+question = "Намет на двох"
+answer = ["TENT-K2-GRN", "TENT-K2-ORG", "TENT-G2-RED"]
+origin = "author"
+
+[[product]]
+question = "Зимовий спальник"
+answer = ["BAG-G10-R"]
+origin = "author"
+
+[[product]]
+question = "рюкзак 65 літрів"
+answer = ["PACK-65-BLK", "PACK-65-BLU"]
+origin = "author"
+
+[[product]]
+question = "Горгани"
+answer = ["BAG-G10-R"]
+origin = "author"
+
+[[product]]
+question = "термос на літр"
+answer = ["THERMO-10"]
+origin = "author"
+
+[[product]]
+question = "чим фільтрувати воду"
+answer = ["FILTER-01"]
+origin = "author"
+
+[[product]]
+question = "палатка"
+answer = ["TENT-K2-GRN", "TENT-K2-ORG", "TENT-K3-GRN", "TENT-G2-RED", "TENT-S4-BLU"]
+origin = "author"
+
+[[product]]
+question = "BAG-P5-R"
+answer = ["BAG-P5-R"]
+origin = "author"
