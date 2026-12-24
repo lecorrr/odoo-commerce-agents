@@ -136,3 +136,8 @@ async def test_telegram_refuses_a_message_with_broken_marks(
     answer = await world.sandbox.post(f"{URL}/telegram/bot{token}/sendMessage", json=body)
     assert answer.status_code == (400 if read is None else 200)
     assert await texts(world, "telegram", "-1001") == ([] if read is None else [read])
+
+
+async def test_the_page_opens(world: World) -> None:
+    response = await world.sandbox.get("http://sandbox/")
+    assert "Пісочниця" in response.text

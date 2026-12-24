@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пісочниця</title>
+<style>
+  :root { --ink: #1d2a24; --soft: #5f6f66; --line: #dfe5e0; --paper: #f4f6f3; --accent: #2f6f4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+  header h1 { margin: 0; font-size: 17px; }
+  header p { margin: 2px 0 0; color: var(--soft); font-size: 13px; }
+  main { display: grid; grid-template-columns: 240px minmax(320px, 420px) minmax(300px, 1fr); gap: 24px; padding: 24px; align-items: start; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  h2 { margin: 0 0 10px; font-size: 13px; color: var(--soft); font-weight: 600; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  label { display: block; margin-bottom: 10px; font-size: 13px; color: var(--soft); }
+  input, select, button { font: inherit; }
+  input, select { width: 100%; margin-top: 3px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; color: var(--ink); }
+  button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  #chats button { width: 100%; text-align: left; margin-bottom: 6px; }
+  #chats button[aria-current="true"] { border-color: var(--accent); background: #eaf3ee; }
+  .phone { background: #fff; border: 8px solid #23302a; border-radius: 30px; height: 680px; display: flex; flex-direction: column; overflow: hidden; }
+  .phone .top { padding: 12px 16px; color: #fff; font-weight: 600; }
+  .phone .top small { display: block; font-weight: 400; opacity: .85; }
+  .telegram { background: #2b87c0; } .instagram { background: #a43a7e; } .messenger { background: #2f5fc4; }
+  #lines { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #eef2ee; }
+  .line { max-width: 84%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .line.shop { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
+  .line.customer { align-self: flex-end; background: #d6ebdf; }
+  .line .buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .phone form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+  .phone form input { margin: 0; }
+  #problem { color: #a3301f; min-height: 1.4em; font-size: 13px; margin: 8px 4px 0; }
+  .card { border-top: 1px solid var(--line); padding: 10px 0; }
+  .card:first-child { border-top: 0; padding-top: 0; }
+  .card p { margin: 0 0 6px; } .card small { color: var(--soft); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .empty { color: var(--soft); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Пісочниця: телефон клієнта й зовнішні сервіси</h1>
+  <p>Тут немає справжніх сервісів. Сторінка надсилає в хаб такі самі підписані вебхуки, як Telegram і Meta.</p>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Хто пише</h2>
+      <label>Де
+        <select id="channel">
+          <option value="telegram">Telegram</option>
+          <option value="instagram">Instagram</option>
+          <option value="messenger">Messenger</option>
+        </select>
+      </label>
+      <label>Номер чату <input id="chat" inputmode="numeric" pattern="[0-9]+" value="1001"></label>
+      <label>Ім'я <input id="name" value="Олена Коваленко"></label>
+    </section>
+    <section>
+      <h2>Розмови</h2>
+      <ul id="chats"></ul>
+    </section>
+  </div>
+  <div>
+    <div class="phone">
+      <div class="top telegram" id="top">Небокрай<small id="where"></small></div>
+      <div id="lines" aria-live="polite"></div>
+      <form id="write">
+        <input id="text" autocomplete="off" placeholder="Повідомлення" aria-label="Повідомлення">
+        <button class="main">Надіслати</button>
+      </form>
+    </div>
+    <p id="problem" role="alert"></p>
+  </div>
+  <div>
+    <section id="post">
+      <h2>Посилки Нової Пошти</h2>
+      <div id="parcels"></div>
+    </section>
+    <section id="market" hidden>
+      <h2>Замовлення на маркетплейсах</h2>
+      <form id="buy" class="row" style="margin-bottom: 12px">
+        <select id="marketplace" aria-label="Маркетплейс" style="width: auto"></select>
+        <select id="item" aria-label="Товар" style="flex: 1; min-width: 180px"></select>
+        <button class="main">Купити</button>
+      </form>
+      <div id="orders"></div>
+    </section>
+    <section id="keycrm" hidden>
+      <h2>KeyCRM</h2>
+      <div id="crm"></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const NAMES = { telegram: "Telegram", instagram: "Instagram", messenger: "Messenger", rozetka: "Rozetka", prom: "Prom" };
+const STEPS = [["5", "Їде"], ["7", "Прибула"], ["9", "Отримана"], ["103", "Відмова"]];
+let shownLines = "", shownState = "", items = {};
+
+function make(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function button(title, act) {
+  const element = make("button", title);
+  element.type = "button";
+  element.addEventListener("click", act);
+  return element;
+}
+async function ask(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  };
+  try {
+    const response = await fetch(`/play${path}`, options);
+    if (!response.ok) throw new Error((await response.json()).detail ?? response.status);
+    $("problem").textContent = "";
+    return response.status === 204 ? null : await response.json();
+  } catch (error) {
+    $("problem").textContent = `Не вийшло: ${typeof error.message === "string" ? error.message : error}`;
+    return undefined;
+  }
+}
+const here = () => `/chats/${$("channel").value}/${encodeURIComponent($("chat").value || "1001")}`;
+
+async function showLines() {
+  const channel = $("channel").value;
+  $("top").className = `top ${channel}`;
+  $("where").textContent = NAMES[channel];
+  const found = await ask(here());
+  if (!found || JSON.stringify(found) === shownLines) return;
+  shownLines = JSON.stringify(found);
+  $("lines").replaceChildren(...found.lines.map((line) => {
+    const bubble = make("div", line.text, `line ${line.side}`);
+    if (line.buttons.length) {
+      const row = make("div", undefined, "buttons");
+      for (const { title, action } of line.buttons) {
+        row.append(button(title, async () => {
+          await ask(`${here()}/press`, { name: $("name").value, line: line.id, action, title });
+          await showLines();
+        }));
+      }
+      bubble.append(row);
+    }
+    return bubble;
+  }));
+  $("lines").scrollTop = $("lines").scrollHeight;
+}
+
+async function showState() {
+  const state = await ask("/state");
+  if (!state || JSON.stringify(state) === shownState) return;
+  shownState = JSON.stringify(state);
+  $("chats").replaceChildren(...state.chats.map(({ channel, chat }) => {
+    const item = make("li");
+    const open = button(`${NAMES[channel]} ${chat}`, () => {
+      $("channel").value = channel;
+      $("chat").value = chat;
+      shownLines = shownState = "";
+      showLines(); showState();
+    });
+    open.setAttribute("aria-current", channel === $("channel").value && chat === $("chat").value);
+    item.append(open);
+    return item;
+  }));
+  $("parcels").replaceChildren(...(state.parcels.map((parcel) => {
+    const card = make("div", undefined, "card");
+    card.append(make("p", `${parcel.number}, ${parcel.recipient}`));
+    card.append(make("small", `${parcel.to}. ${parcel.status}`));
+    const row = make("div", undefined, "row");
+    row.style.marginTop = "8px";
+    for (const [code, title] of STEPS) {
+      row.append(button(title, async () => { await ask(`/parcels/${parcel.number}`, { code }); await showState(); }));
+    }
+    card.append(row);
+    return card;
+  })));
+  if (!state.parcels.length) $("parcels").append(make("p", "Ще жодної накладної.", "empty"));
+  $("orders").replaceChildren(...state.orders.map((order) => {
+    const card = make("div", undefined, "card");
+    card.append(make("p", `${NAMES[order.marketplace]} ${order.id}, ${order.total} грн`));
+    card.append(make("small", [order.title, order.ttn].filter(Boolean).join(", накладна ")));
+    const row = make("div", undefined, "row");
+    row.style.marginTop = "8px";
+    row.append(button("Покупець скасовує", async () => {
+      await ask(`/orders/${order.marketplace}/${order.id}/cancel`, {});
+      await showState();
+    }));
+    card.append(row);
+    return card;
+  }));
+  if (JSON.stringify(items) !== JSON.stringify(state.items)) {
+    items = state.items;
+    offer("marketplace", Object.keys(items).map((name) => [name, NAMES[name]]));
+    showItems();
+  }
+  // A shop on KeyCRM sells on no marketplace, and its managers make the waybills somewhere else.
+  $("market").hidden = !Object.keys(items).length;
+  $("post").hidden = state.keycrm !== null && !state.parcels.length;
+  $("keycrm").hidden = state.keycrm === null;
+  const { orders, cards } = state.keycrm ?? { orders: [], cards: [] };
+  $("crm").replaceChildren(
+    ...orders.map((order) => make("p", `Замовлення ${order.id}, ${order.grand_total} грн`)),
+    ...cards.map((card) => make("p", `${card.title}: ${card.contact?.phone ?? "без телефону"}`)),
+  );
+  if (!orders.length && !cards.length) $("crm").append(make("p", "Ще жодного замовлення.", "empty"));
+}
+// What was chosen stays chosen, if it is still offered.
+function offer(id, options) {
+  const chosen = $(id).value;
+  $(id).replaceChildren(...options.map(([value, title]) => new Option(title, value, false, value === chosen)));
+}
+function showItems() {
+  offer("item", Object.entries(items[$("marketplace").value] ?? {}).map(
+    ([id, item]) => [id, `${item.name}, ${item.price} грн, ${item.stock} шт`],
+  ));
+}
+
+$("write").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("text").value = "";
+  await ask(here(), { name: $("name").value, text });
+  await showLines();
+});
+$("buy").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await ask(`/orders/${$("marketplace").value}`, { items: [$("item").value] });
+  await showState();
+});
+$("marketplace").addEventListener("change", showItems);
+for (const id of ["channel", "chat"]) $(id).addEventListener("change", () => { shownLines = shownState = ""; showLines(); showState(); });
+showLines(); showState();
+setInterval(showLines, 1000);
+setInterval(showState, 3000);
+</script>
+</body>
+</html>

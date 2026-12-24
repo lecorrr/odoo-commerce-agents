@@ -4,12 +4,13 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from importlib.resources import files
 from itertools import count
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from sandbox import keycrm, meta, novaposhta, play, prom, rozetka, telegram
@@ -101,5 +102,9 @@ def create_sandbox(
     @app.get("/health")
     async def health() -> dict[str, bool]:
         return {"ok": True}
+
+    @app.get("/", response_class=HTMLResponse)
+    async def show_page() -> str:
+        return (files("sandbox") / "page.html").read_text(encoding="utf-8")
 
     return app
