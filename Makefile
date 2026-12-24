@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check test test-db test-odoo env build demo up keys status logs down \
-	onec
+.PHONY: help install format check test test-db test-odoo test-stack env build demo up keys \
+	status logs down onec
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -24,6 +24,7 @@ help:
 	@echo "  install     install the packages of the lock file"
 	@echo "  check       format, linter, types and tests; needs Docker for PostgreSQL"
 	@echo "  test-odoo   test the Odoo modules in a real Odoo"
+	@echo "  test-stack  test the running demo from a message to a parcel"
 	@echo "  format      format, and repair what the linter can"
 
 install:
@@ -49,14 +50,17 @@ check: test-db
 	uv run shellcheck scripts/*.sh odoo/setup.sh postgres/roles.sh
 	uv run lint-imports
 	uv run mypy
-	uv run coverage run -m pytest
+	uv run coverage run -m pytest -m "not stack"
 	uv run coverage report
 
 test: test-db
-	uv run pytest
+	uv run pytest -m "not stack"
 
 test-odoo:
 	@scripts/test-odoo.sh
+
+test-stack:
+	uv run pytest -m stack tests/stack
 
 env:
 	@scripts/env.sh
