@@ -1,0 +1,131 @@
+:root {
+  --ink: #17251f;
+  --ink-soft: #55645d;
+  --paper: #f3f6f4;
+  --sheet: #ffffff;
+  --line: #dde4df;
+  --line-dark: #c3cec7;
+  --blaze: #c8372b; /* the red of a trail mark */
+  --blaze-dark: #a12a20;
+  --moss: #3b6b48;
+  --amber: #96600c;
+  --round: 14px;
+
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: light;
+  font-family: "Geologica Variable", system-ui, sans-serif;
+  font-weight: 350;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+  font-variation-settings: "SHRP" 100;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+button,
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blaze);
+  outline-offset: 3px;
+}
+
+.only-for-readers,
+.only-for-programs {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* White, colour, white: how trails are marked on the trees of the Carpathians. */
+.blaze {
+  display: inline-block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.35rem;
+  margin: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to bottom, #fff 0 33.4%, var(--blaze) 33.4% 66.7%, #fff 66.7%);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blaze);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms;
+}
+
+.button:hover {
+  background: var(--blaze-dark);
+}
+
+.button.quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentcolor;
+}
+
+.button.quiet:hover {
+  background: rgb(23 37 31 / 8%);
+}

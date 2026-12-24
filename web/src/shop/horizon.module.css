@@ -1,0 +1,152 @@
+.horizon {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-height: min(38rem, 82vh);
+  background: linear-gradient(to bottom, var(--top) 5%, var(--middle) 46%, var(--low) 68%);
+  color: var(--on-sky);
+}
+
+.horizon[data-sky="dawn"] {
+  --top: #42567c;
+  --middle: #a57f95;
+  --low: #f6cd9c;
+  --on-sky: #fff;
+  --light: #ffe6b8;
+  --far: #a88699;
+  --hills: #776a85;
+  --near: #48536a;
+}
+
+.horizon[data-sky="day"] {
+  --top: #a9d0e2;
+  --middle: #cbe3ea;
+  --low: #eef4ee;
+  --on-sky: var(--ink);
+  --light: #fffbe6;
+  --far: #a5c3c9;
+  --hills: #7ba39d;
+  --near: #4c7b66;
+}
+
+.horizon[data-sky="dusk"] {
+  --top: #2c3960;
+  --middle: #83587a;
+  --low: #ef9f68;
+  --on-sky: #fff;
+  --light: #ffcf8a;
+  --far: #8a5f77;
+  --hills: #5d4c69;
+  --near: #373a50;
+}
+
+.horizon[data-sky="night"] {
+  --top: #0c1727;
+  --middle: #18293f;
+  --low: #35516d;
+  --on-sky: #f3f6f4;
+  --light: #e9eef0;
+  --far: #294059;
+  --hills: #1d3044;
+  --near: #142331;
+}
+
+.words {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 7vh, 5rem) 1.25rem 14rem;
+}
+
+.words h1 {
+  max-width: 12ch;
+  font-size: clamp(2.75rem, 7.5vw, 5.5rem);
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+.words p {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  font-size: 1.15rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hills {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 90rem;
+  height: 20rem;
+  margin-left: -45rem;
+  overflow: visible;
+}
+
+.stars {
+  display: none;
+  fill: #fff;
+}
+
+.horizon[data-sky="night"] .stars {
+  display: block;
+}
+
+.light {
+  fill: var(--light);
+}
+
+.horizon[data-sky="day"] .light {
+  transform: translateY(-190px);
+}
+
+.horizon[data-sky="night"] .light {
+  r: 30px;
+  transform: translate(-40px, -150px);
+}
+
+.far {
+  fill: var(--far);
+}
+
+.middle {
+  fill: var(--hills);
+}
+
+.near {
+  fill: var(--near);
+}
+
+.ground {
+  fill: #13211b;
+}
+
+.camp {
+  fill: #e07a3f;
+}
+
+.door {
+  fill: #ffe2a6;
+}
+
+.horizon[data-sky="day"] .door {
+  fill: #13211b;
+}
+
+@media (max-width: 40rem) {
+  .words {
+    padding-bottom: 11rem;
+  }
+
+  .hills {
+    width: 63rem;
+    height: 14rem;
+    margin-left: -39rem;
+  }
+}

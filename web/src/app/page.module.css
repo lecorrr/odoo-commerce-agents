@@ -1,0 +1,81 @@
+.shelves {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  gap: 0.25rem 1.5rem;
+  overflow-x: auto;
+  padding: 0.9rem max(1.25rem, calc((100vw - 73.5rem) / 2));
+  border-bottom: 1px solid var(--line-dark);
+  background: var(--paper);
+  white-space: nowrap;
+}
+
+.shelves a {
+  padding: 0.25rem 0;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.shelves a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--blaze);
+  text-decoration-thickness: 2px;
+}
+
+.shelves span {
+  color: var(--ink-soft);
+  font-weight: 350;
+}
+
+.shelf {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 0;
+}
+
+.shelf h2 {
+  margin-bottom: 1.25rem;
+  font-size: 1.75rem;
+}
+
+.shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lead {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 2rem 4rem;
+  max-width: 73.5rem;
+  margin: 5rem auto 0;
+  padding: 2.5rem;
+  border-radius: var(--round);
+  background: var(--ink);
+  color: #fff;
+}
+
+.lead h2 {
+  margin-bottom: 0.75rem;
+  font-size: 2rem;
+}
+
+@media (max-width: 52rem) {
+  .lead {
+    grid-template-columns: 1fr;
+    margin-inline: 1.25rem;
+    padding: 1.75rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .shelf ul {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+}
