@@ -10,6 +10,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from commerce_hub.store.connection import Connection
+from commerce_hub.store.conversations import Conversations, Messages
 from commerce_hub.store.jobs import Jobs
 
 
@@ -18,9 +19,13 @@ class Transaction:
     """Everything done through it is stored together or not at all."""
 
     connection: Connection
+    conversations: Conversations = field(init=False)
+    messages: Messages = field(init=False)
     jobs: Jobs = field(init=False)
 
     def __post_init__(self) -> None:
+        self.conversations = Conversations(self.connection)
+        self.messages = Messages(self.connection)
         self.jobs = Jobs(self.connection)
 
 
