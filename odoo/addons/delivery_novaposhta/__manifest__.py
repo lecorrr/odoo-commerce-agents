@@ -13,5 +13,6 @@
         "data/ir_cron.xml",
         "views/novaposhta_directory_views.xml",
         "views/delivery_carrier_views.xml",
+        "views/sale_order_views.xml",
     ],
 }
