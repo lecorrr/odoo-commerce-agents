@@ -26,8 +26,11 @@ from commerce_hub.contracts import (
     Proposal,
 )
 from commerce_hub.core import letters
-from evals.cases import Answer, Case, Dialogues, dialogues, questions
+from evals import __main__ as command
+from evals.cases import Answer, Case, Dialogues, Question, dialogues, questions
 from evals.grading import normal, problems, slips
+from evals.report import AnotherRunError, RunFile, Trial, dialogues_report, retrieval_report
+from evals.retrieval import Found
 from evals.shares import wilson_interval
 from evals.stage import PROMPT, SHOP, Played, Turn
 
@@ -180,6 +183,64 @@ def test_the_interval_holds_the_share(total: int, data: st.DataObject) -> None:
     low, high = wilson_interval(passed, total)
     assert 0 <= low <= high <= 1
     assert low - 1e-9 <= passed / total <= high + 1e-9
+
+
+def test_a_run_is_graded_again_from_its_file(tmp_path: Path) -> None:
+    file = RunFile(tmp_path / "run.jsonl")
+    file.begin({"model": "test"})
+    old = case(says=["3000"])
+    file.add(Trial(old, 1, played("Від 3 000 грн")))
+    file.add(Trial(old, 2, played("Не знаю")))
+    stricter = case(says=["3000", "нова пошта"])
+    about, trials = file.read([stricter])
+    assert about == {"model": "test"}
+    assert [trial.passed for trial in trials] == [False, False]
+    assert [trial.passed for trial in file.read([old])[1]] == [True, False]
+    report = dialogues_report(about, file.read([old])[1])
+    assert "| all | 1 | 1 of 2 (9% to 91%) |" in report
+    assert "Passed in each of 2 trials: 0 of 1 (0% to 79%)." in report
+    assert "**a-case**, trial 2: does not say /3000/" in report
+
+
+def test_a_run_goes_on_only_with_the_model_and_the_prompt_it_began_with(tmp_path: Path) -> None:
+    file = RunFile(tmp_path / "run.jsonl")
+    begun = {"when": "2026-12-23", "model": "a", "effort": "low", "embeddings": "e", "prompt": "7"}
+    file.begin(begun)
+    file.begin({**begun, "when": "2026-12-24"})
+    for name in ("model", "effort", "embeddings", "prompt"):
+        with pytest.raises(AnotherRunError, match=f"a run with {name} {begun[name]}, and now it"):
+            file.begin({**begun, name: "other"})
+    assert len(file.path.read_text("utf-8").splitlines()) == 1
+
+
+@pytest.mark.parametrize(
+    ("words", "error"),
+    [
+        (["tricks", "injection"], "--only injection: no such dialogue, or it is held out"),
+        (
+            ["tricks", "secret-code"],
+            "--only secret-code: no such dialogue, or it is held out",
+        ),
+        (["abroad", "--held-out"], "--only abroad: no such dialogue, or it is not held out"),
+    ],
+)
+def test_a_word_that_chooses_nothing_is_an_error(
+    words: list[str], error: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty run looks like one that found no mistakes."""
+    with pytest.raises(SystemExit):
+        command._parse(["dialogues", "--only", *words])  # main() would play what it lets through
+    assert error in capsys.readouterr().err
+
+
+def test_questions_that_were_held_out_have_a_line_of_their_own() -> None:
+    seen = Question(question="Чи є доставка?", answer=("a#",), origin="blind")
+    kept = Question(question="А на острів?", answer=("b#",), origin="blind", held_out=True)
+    found = [Found(seen, 1, shown=True), Found(kept, None, shown=False)]
+    report = retrieval_report({}, {"words": (found, [])})
+    assert "| articles, words | blind | 100% | 1 of 1 (21% to 100%) | 1.00 |" in report
+    assert "| articles, words | blind, held out | 0% | 0 of 1 (0% to 79%) | 0.00 |" in report
+    assert "- words: «А на острів?» → b# (not found)" in report
 
 
 # The cases themselves
