@@ -1,0 +1,36 @@
+name: odoo-commerce-agents
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # For the tests: `make test-db`. It keeps nothing.
+  test-db:
+    <<: *service
+    image: pgvector/pgvector:pg18-trixie
+    profiles: [test]
+    restart: "no"
+    user: postgres
+    command: [postgres, -c, fsync=off, -c, max_connections=200]
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=999,gid=999
+      - /var/lib/postgresql:uid=999,gid=999
+    ports: ["127.0.0.1:${TEST_DB_PORT:-5461}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

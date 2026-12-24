@@ -80,12 +80,16 @@ extend-immutable-calls = ["fastapi.Depends", "typer.Option", "typer.Argument"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S104", "S105", "S106", "PLR0913", "PLR0917"]
+# Only names of columns, written in the same file, are put into a query. Values are always bound.
+"src/commerce_hub/store/**" = ["S608"]
+"tests/store/**" = ["S608"]
+"evals/**" = ["T20"]
 
 [tool.mypy]
 strict = true
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "evals"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
