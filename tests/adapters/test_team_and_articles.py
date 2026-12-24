@@ -1,9 +1,29 @@
 from pathlib import Path
 
+import httpx
 import pytest
 
 from commerce_hub.adapters.articles import ArticleFiles, read_articles
-from commerce_hub.errors import ConfigError
+from commerce_hub.adapters.team import N8nNotifier, NobodyToTell
+from commerce_hub.errors import ConfigError, Unavailable
+from tests.http_stub import HttpStub
+
+
+async def test_news_for_the_team_go_to_n8n(stub: HttpStub) -> None:
+    async with httpx.AsyncClient(timeout=5) as client:
+        notifier = N8nNotifier(client, f"{stub.url}/webhook/team", "secret")
+        stub.reply({"message": "Workflow was started"})
+        await notifier.notify("waiting", "Клієнт чекає", {"channel": "web"})
+        stub.reply({"message": "not registered"}, 503)
+        with pytest.raises(Unavailable, match="n8n: 503"):
+            await notifier.notify("waiting", "Клієнт чекає", {})
+    assert stub.requests[0].headers["authorization"] == "Bearer secret"
+    assert stub.requests[0].json == {
+        "kind": "waiting",
+        "title": "Клієнт чекає",
+        "details": {"channel": "web"},
+    }
+    await NobodyToTell().notify("waiting", "Клієнт чекає", {})
 
 
 async def test_articles_are_read_again_only_when_a_file_changed(tmp_path: Path) -> None:
