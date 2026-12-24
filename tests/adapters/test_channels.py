@@ -7,9 +7,11 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from commerce_hub.adapters.channels import telegram
+from commerce_hub.adapters.channels import meta, telegram
+from commerce_hub.adapters.channels.meta import MetaSender
 from commerce_hub.adapters.channels.telegram import TelegramSender
 from commerce_hub.contracts import (
+    AnsweredElsewhere,
     Author,
     Button,
     Channel,
@@ -22,6 +24,7 @@ from tests.http_stub import HttpStub
 
 NOW = datetime(2026, 12, 24, 10, tzinfo=UTC)
 SENT = 1_798_100_000
+APP = 777
 
 
 def outgoing(author: Author = Author.ASSISTANT, *buttons: Button) -> Message:
@@ -150,3 +153,131 @@ async def test_the_token_is_not_in_the_error(client: httpx.AsyncClient) -> None:
         await sender.send("42", outgoing(), is_late=False)
     assert "123:abc" not in str(caught.value)
     assert caught.value.__cause__ is None
+
+
+# Instagram and Messenger
+
+
+def notification(kind: str, *events: dict[str, Any]) -> bytes:
+    base = {"sender": {"id": "customer"}, "recipient": {"id": "page"}, "timestamp": SENT * 1000}
+    entry = {"id": "page", "time": 1, "messaging": [{**base, **event} for event in events]}
+    return json.dumps({"object": kind, "entry": [entry]}).encode()
+
+
+def test_messages_from_instagram_and_messenger() -> None:
+    body = notification(
+        "instagram",
+        {"message": {"mid": "m1", "text": "Є намет?"}},
+        {"message": {"mid": "m2", "attachments": [{"type": "image", "payload": {"url": "u"}}]}},
+        {"message": {"mid": "m3", "text": "Так", "quick_reply": {"payload": "confirm:1"}}},
+    )
+    first, second, third = meta.parse(body, APP)
+    assert first == Incoming(
+        channel=Channel.INSTAGRAM, chat_id="customer", event_id="m1", text="Є намет?",
+        sent_at=datetime.fromtimestamp(SENT, tz=UTC),
+    )  # fmt: skip
+    assert isinstance(second, Incoming)
+    assert isinstance(third, Incoming)
+    assert (second.text, second.attachment) == ("", "photo")
+    assert (third.text, third.action) == ("Так", "confirm:1")
+    postback = {"postback": {"mid": "m4", "title": "Почати", "payload": "start"}}
+    (started,) = meta.parse(notification("page", postback), APP)
+    assert isinstance(started, Incoming)
+    assert (started.channel, started.action) == (Channel.MESSENGER, "start")
+
+
+def test_a_person_who_answers_in_the_inbox_of_meta_is_noticed() -> None:
+    ends = {"sender": {"id": "page"}, "recipient": {"id": "customer"}}
+    ours = {**ends, "message": {"mid": "m1", "text": "Є", "is_echo": True, "app_id": APP}}
+    theirs = {**ends, "message": {"mid": "m2", "text": "Зараз гляну", "is_echo": True}}
+    (found,) = meta.parse(notification("page", ours, theirs), APP)
+    assert found == AnsweredElsewhere(
+        channel=Channel.MESSENGER, chat_id="customer", event_id="m2", text="Зараз гляну",
+        sent_at=datetime.fromtimestamp(SENT, tz=UTC),
+    )  # fmt: skip
+
+
+def test_other_events_of_meta_are_left_out() -> None:
+    events = (
+        {"read": {"watermark": 1}},
+        {"reaction": {"mid": "m1", "action": "react"}},
+        {"message": {"mid": "m1", "is_deleted": True}},
+        {"message": {"admin_text": "The conversation was handed over"}},
+    )
+    assert meta.parse(notification("page", *events), APP) == []
+    assert meta.parse(notification("user", {"message": {"mid": "m1", "text": "x"}}), APP) == []
+    with pytest.raises(BadExchange, match="not a notification of Meta"):
+        meta.parse(b'{"object": "page"}', APP)
+
+
+async def test_messages_to_meta(stub: HttpStub, client: httpx.AsyncClient) -> None:
+    sender = MetaSender(client, stub.url, "page", "secret-token")
+    for _ in range(2):
+        stub.reply({"recipient_id": "customer", "message_id": "m9"})
+    message = outgoing(Author.ASSISTANT, Button(title="Т" * 30, action="a"))
+    await sender.send("customer", message, is_late=False)
+    await sender.show_typing("customer")
+    answer, typing = (request.json for request in stub.requests)
+    assert answer["message"]["quick_replies"] == [
+        {"content_type": "text", "title": "Т" * 20, "payload": "a"}
+    ]
+    assert typing == {"recipient": {"id": "customer"}, "sender_action": "typing_on"}
+    assert all("secret-token" not in request.path for request in stub.requests)
+    assert stub.requests[0].headers["authorization"] == "Bearer secret-token"
+
+
+@pytest.mark.parametrize(
+    ("author", "is_late", "kind", "tag"),
+    [
+        (Author.ASSISTANT, False, "RESPONSE", None),
+        # The tag needs an approval of Meta, so it is not used while anybody may answer.
+        (Author.OPERATOR, False, "RESPONSE", None),
+        (Author.OPERATOR, True, "MESSAGE_TAG", "HUMAN_AGENT"),
+        # Meta refuses this one, and rightly: the tag is for people only.
+        (Author.ASSISTANT, True, "RESPONSE", None),
+    ],
+)
+async def test_only_a_late_reply_of_a_person_is_marked_as_one(
+    stub: HttpStub,
+    client: httpx.AsyncClient,
+    author: Author,
+    is_late: bool,
+    kind: str,
+    tag: str | None,
+) -> None:
+    stub.reply({"recipient_id": "customer", "message_id": "m9"})
+    sender = MetaSender(client, stub.url, "page", "t")
+    await sender.send("customer", outgoing(author), is_late=is_late)
+    sent = stub.requests[0].json
+    assert (sent["messaging_type"], sent.get("tag")) == (kind, tag)
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "expected"),
+    [
+        (400, {"code": 10, "error_subcode": 2534022, "message": "outside of window"}, Refused),
+        (400, {"code": 551, "message": "not available"}, Refused),
+        (400, {"code": 100, "message": "bad parameter"}, Refused),
+        (400, {"code": 190, "message": "token expired"}, Unavailable),
+        (400, {"code": 613, "message": "rate limit"}, Unavailable),
+        (500, {"code": 2, "message": "retry later"}, Unavailable),
+    ],
+)
+async def test_what_meta_says_no_to(
+    stub: HttpStub,
+    client: httpx.AsyncClient,
+    status: int,
+    error: dict[str, Any],
+    expected: type[Exception],
+) -> None:
+    stub.reply({"error": error}, status)
+    with pytest.raises(expected, match=f"Meta: {error['code']}/.* {error['message']}"):
+        await MetaSender(client, stub.url, "page", "t").send("customer", outgoing(), is_late=False)
+
+
+async def test_a_page_of_html_from_a_gateway_is_trouble_that_passes(
+    stub: HttpStub, client: httpx.AsyncClient
+) -> None:
+    stub.reply(b"<html>502</html>", 502, content_type="text/html")
+    with pytest.raises(Unavailable, match="502 with text/html in place of JSON"):
+        await MetaSender(client, stub.url, "page", "t").send("customer", outgoing(), is_late=False)
