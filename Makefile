@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check test test-db test-odoo test-stack env build demo up keys \
-	status logs down onec
+.PHONY: help install format check check-hub check-web test test-db test-odoo test-stack env \
+	build demo up keys status logs down onec
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
 # pytest plugins ahead of the virtual environment's.
@@ -24,29 +24,33 @@ help:
 	@echo "  up          build and start what .env describes"
 	@echo "  keys        new keys for the hub and n8n in Odoo; needed every 90 days"
 	@echo "Change it"
-	@echo "  install     install the packages of the lock file"
-	@echo "  check       format, linter, types and tests; needs Docker for PostgreSQL"
+	@echo "  install     install what the hub and the website need, from their lock files"
+	@echo "  check       every check of the hub and of the website; needs Docker for PostgreSQL"
 	@echo "  test-odoo   test the Odoo modules in a real Odoo"
 	@echo "  test-stack  test the running demo from a message to a parcel"
 	@echo "  format      format, and repair what the linter can"
 
 install:
 	uv sync --locked
+	cd web && pnpm install --frozen-lockfile
 
 format:
 	uv run ruff format .
 	uv run ruff check --fix .
+	cd web && pnpm run format
 
 # Compose reads the whole file, also for this one service, and refuses it without .env.
 test-db: env
 	@docker compose --profile test up --detach --wait --quiet-pull test-db
+
+check: check-hub check-web
 
 # The rules of the Odoo community, less those about being published by it. A method that returns
 # nothing needs no return either.
 ODOO_RULES = --load-plugins=pylint_odoo --valid-odoo-versions=20.0 --disable=all --enable=odoolint \
 	--disable=manifest-required-author,missing-readme,missing-return
 
-check: test-db
+check-hub: test-db
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run --group odoo pylint --score=n $(ODOO_RULES) odoo/addons/*
@@ -55,6 +59,9 @@ check: test-db
 	uv run mypy
 	uv run coverage run -m pytest -m "not stack"
 	uv run coverage report
+
+check-web:
+	cd web && pnpm run check
 
 test: test-db
 	uv run pytest -m "not stack"

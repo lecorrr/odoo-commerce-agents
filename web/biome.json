@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["**", "!.next", "!next-env.d.ts", "!node_modules", "!test-results"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 10 }
+        }
+      },
+      "correctness": { "noUndeclaredDependencies": "error", "useExhaustiveDependencies": "error" },
+      "style": { "useImportType": "error", "noNonNullAssertion": "error" },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noConsole": { "level": "error", "options": { "allow": ["error", "info"] } }
+      }
+    }
+  }
+}

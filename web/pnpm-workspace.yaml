@@ -1,0 +1,5 @@
+# A release has to be a week old before it is taken: a poisoned one is usually found by then.
+minimumReleaseAge: 10080
+# No package runs scripts of its own while it is installed.
+ignoreScripts: true
+ignoredBuiltDependencies: [sharp]
