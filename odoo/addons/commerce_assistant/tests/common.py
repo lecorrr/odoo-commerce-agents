@@ -5,7 +5,7 @@ import uuid
 from odoo.tests import new_test_user
 
 from odoo.addons.commerce_hub_link.tests.common import HubCase
-from odoo.addons.delivery_novaposhta.tests.common import NovaPoshtaCase
+from odoo.addons.delivery_novaposhta.tests.common import WAYBILL, NovaPoshtaCase
 
 
 class AssistantCase(HubCase, NovaPoshtaCase):
@@ -73,3 +73,13 @@ class AssistantCase(HubCase, NovaPoshtaCase):
         """Press the button as the open form does: it sends the note that the person has read."""
         order = order.with_user(self.operator)
         order.with_context(assistant_note_seen=order.assistant_note).action_assistant_approve()
+
+    def ship(self, order):
+        """Approve an order and hand the parcel over, with a waybill from the scripted Nova Poshta."""
+        self.approve(order)
+        picking = order.picking_ids
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty
+        with self.nova_poshta(WAYBILL):
+            picking.button_validate()
+        return picking
