@@ -6,6 +6,8 @@
   on a machine with many projects in Docker. The containers now have addresses from the range that is
   reserved for tests, which Docker gives to nobody by itself. An `.env` of 0.1.0 keeps the old ones: put
   `SUBNET=198.18.60.0/26` there.
+- Fixed: with an older Docker Compose `make test-browser` failed at its last test, the one of an outage,
+  and left the hub stopped.
 
 ## 0.1.0 (2026-12-24)
 
