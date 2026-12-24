@@ -8,6 +8,7 @@
   `SUBNET=198.18.60.0/26` there.
 - Fixed: with an older Docker Compose `make test-browser` failed at its last test, the one of an outage,
   and left the hub stopped.
+- `make demo` says which version is running.
 
 ## 0.1.0 (2026-12-24)
 

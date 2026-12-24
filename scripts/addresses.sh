@@ -14,7 +14,7 @@ fi
 
 cat <<TEXT
 
-The shop is running:
+The shop is running, version $(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml):
   http://127.0.0.1:$(setting WEB_PORT)   the website with the chat
   http://127.0.0.1:$(setting SANDBOX_PORT)   $sandbox
   http://127.0.0.1:$(setting ODOO_PORT)   $odoo
