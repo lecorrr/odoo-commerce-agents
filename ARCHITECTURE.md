@@ -1,5 +1,20 @@
 # Architecture
 
+## What must never happen
+
+1. **A customer reads a price, a term or a promise that the shop did not make.** Code checks every
+   reply before it is sent, and a reply that fails twice goes to a person.
+2. **An order goes out that the customer did not confirm or nobody approved.** The customer's own
+   button makes the order, and a person in Odoo lets it go.
+3. **A message or an order is lost, or done twice.** What comes in is stored before it is
+   acknowledged, and every step can be repeated.
+4. **A customer learns about somebody else's order.** The phone number has to be the order's, and one
+   that this customer wrote.
+5. **A program passes for a person.** The first message says what is writing.
+
+The rest of this page says how. What still works while Odoo, the model or a messenger is away is in
+[the runbook](docs/runbooks/trouble.md#3-a-service-is-away).
+
 ## Who owns what
 
 | Part | Owns | Knows nothing about |
