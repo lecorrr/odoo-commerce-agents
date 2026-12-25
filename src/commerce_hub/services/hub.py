@@ -115,6 +115,8 @@ def build_hub(
     }
     routines = _routines(database, outside, rules, now)
     slow = frozenset({"onec_import"} if onec else ()) | frozenset(routines)
+    # What people of the shop read. No customer has to wait behind it.
+    for_people = frozenset(works) & {"mirror", "contact"}
     return Hub(
         intake=Intake(database, desk, now, messages_per_minute=rules.messages_per_minute),
         office_events=OfficeEvents(database, desk),
@@ -123,7 +125,8 @@ def build_hub(
         queue=Queue(database, signals, works, routines),
         crews=(
             Crew(rules.answers_at_once, frozenset({"turn"})),
-            Crew(8, frozenset(works) - slow - {"turn"}),
+            Crew(8, frozenset(works) - slow - for_people - {"turn"}),
+            Crew(4, for_people),
             Crew(3, slow),
         ),
     )

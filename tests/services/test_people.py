@@ -1,6 +1,8 @@
 """Handing over to a person and back, with Odoo's inbox and without one."""
 
+import asyncio
 from datetime import timedelta
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -202,6 +204,25 @@ async def test_the_team_hears_about_a_customer_who_waits_too_long(house: House) 
         "reason": "complaint",
         "waiting_since": since,
     }
+
+
+async def test_no_customer_waits_behind_the_copies_of_other_chats(house: House) -> None:
+    class StuckInbox:
+        async def mirror(self, *about: Any) -> None:
+            await asyncio.Event().wait()
+
+    hub = house.build(inbox=StuckInbox())
+    chats = [str(number) for number in range(10)]
+    for chat in chats:
+        house.model.says("Вітаю!")
+        await house.customer("Привіт", chat_id=chat)
+    await house.work("turn")
+    await house.everything_is_due()
+    async with asyncio.timeout(5), asyncio.TaskGroup() as group:
+        work = group.create_task(hub.queue.serve(hub.crews, asyncio.Event()))
+        while house.sender.texts.count("Вітаю!") < len(chats):  # noqa: ASYNC110  # a list has no event
+            await asyncio.sleep(0.02)
+        work.cancel()
 
 
 async def test_the_copy_in_odoo_catches_up_after_an_outage(house: House) -> None:
