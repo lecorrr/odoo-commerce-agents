@@ -63,7 +63,6 @@ async def test_from_a_question_to_a_parcel_in_the_customers_hands(stack: Stack) 
 
     order = await order_of(stack, customer.phone)
     assert (order["state"], order["assistant_review"]) == ("draft", "to_review")
-    assert order["assistant_conversation_id"]
     with pytest.raises(OdooError):  # not past the button «Approve»
         await shop.call("sale.order", "action_confirm", [order["id"]])
     await shop.approve(order["id"])
@@ -86,6 +85,11 @@ async def test_from_a_question_to_a_parcel_in_the_customers_hands(stack: Stack) 
     await shop.call("stock.picking", "action_novaposhta_track", [picking])
     (parcel,) = await shop.find("stock.picking", [("id", "=", picking)], "novaposhta_state")
     assert parcel["novaposhta_state"] == "received"
+
+    async def chat_beside_it() -> bool:
+        return bool((await order_of(stack, customer.phone))["assistant_conversation_id"])
+
+    await until(chat_beside_it, "the chat to stand beside the order")
 
 
 @pytest.mark.parametrize("channel", ["telegram", "instagram", "messenger"])

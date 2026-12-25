@@ -206,6 +206,18 @@ async def test_the_team_hears_about_a_customer_who_waits_too_long(house: House) 
     }
 
 
+async def test_odoo_gets_a_chat_at_once_only_when_a_person_has_it(house: House) -> None:
+    """Copies of chats that a program answers were most of what Odoo did on a busy day."""
+    copies = frozenset({"mirror"})
+    await house.customer("Є намет на двох?")
+    assert not await house.hub.queue.run_next(copies)  # it comes together with the answer
+    house.model.calls("handoff_to_operator", **COMPLAINT)
+    await house.work()
+    await house.customer("Ви тут?")
+    assert await house.hub.queue.run_next(copies)
+    assert "Ви тут?" in [message.text for message in house.office.messages.values()]
+
+
 async def test_no_customer_waits_behind_the_copies_of_other_chats(house: House) -> None:
     class StuckInbox:
         async def mirror(self, *about: Any) -> None:
