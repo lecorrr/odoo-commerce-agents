@@ -106,10 +106,41 @@ machine see [GO_LIVE.md](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
 | The answers | 99 questions to the search and 66 whole dialogues, a part of them kept away from every change. The right article reaches the model for 95 of the 99 questions. A small model on a processor passed 14 of the 17 dialogues that were kept away. Claude and OpenAI have not been measured yet: [evals](evals/README.md#3-what-came-out) |
 | Backups, upgrades and outages | Done with the running shop and timed: [backups](docs/runbooks/backup.md), [upgrades and the way back](docs/runbooks/upgrade.md), [when something is wrong](docs/runbooks/trouble.md) |
 
+How many customers it serves at once is [measured too](#how-many-customers-at-once).
+
 To change it you need [uv](https://docs.astral.sh/uv/), Node 22 and pnpm (`corepack enable`) too. After
 `make install`, `make check` runs formatting, lint, import rules, strict types, the tests and a
 coverage floor for the hub and for the website. CI does the same, tests the Odoo modules, starts the
 whole shop, and sets up a copy of it from a backup.
+
+## How many customers at once
+
+`make load` sends 50, then 100, then 200 customers into the running demo, all through the website. Each
+opens two pages, asks about the goods, orders, says yes and asks where the order is, and when one
+leaves, the next one comes. For this time the answers come from the stand-in for the model, which
+takes two seconds for each step, as a real one may. At the end the test looks in Odoo for every order.
+
+```
+             an answer of the assistant                 the order is       a page
+customers   number  half within  95 % within  longest   in Odoo, 95 %     95 %
+       50      158        5.7 s        6.0 s    6.1 s          0.3 s   0.09 s
+      100      318        5.7 s        6.0 s    6.3 s          0.4 s   0.08 s
+      200      449       15.8 s       17.1 s   17.6 s          0.5 s   0.09 s
+
+All 2300 messages were answered. 575 orders are in Odoo, each once.
+```
+
+- An answer cannot take less than 5.5 seconds here: two steps of the model, and a second and a half in
+  which the customer may write more.
+- The assistant answers 32 customers at the same time, so with 200 some wait for their turn.
+  `ANSWERS_AT_ONCE=64 make load CUSTOMERS=200` brought 95% of the answers within 7.6 seconds. How far
+  this may go is up to the account with the model.
+- With 300 customers Odoo, which is one process, became the limit.
+
+This was a virtual machine with 4 processors at 2.1 GHz and 16 GB, which played the customers as well.
+It says nothing about the speed of Claude or OpenAI, or about how good their answers are. The test
+takes six minutes, and Ctrl+C ends it with what it has measured so far. It removes its orders from Odoo
+and leaves its chats there, closed.
 
 ## Layout
 
