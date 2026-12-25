@@ -60,6 +60,8 @@ jobs:
           make keys
           make status
       - run: make test-stack
+      - name: A few customers at once, to see that none loses an order
+        run: make load CUSTOMERS=10
       - name: The website in a browser
         run: |
           (cd web && pnpm exec playwright install --with-deps chromium)

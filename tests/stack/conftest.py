@@ -25,11 +25,15 @@ from commerce_hub.contracts import Marketplace, MarketplaceOrder
 ROOT = Path(__file__).parents[2]
 
 
-@pytest.fixture(scope="session")
-def settings() -> dict[str, str]:
+def settings_of_the_shop() -> dict[str, str]:
     path = ROOT / ".env"
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-    values = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+    return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
+
+@pytest.fixture(scope="session")
+def settings() -> dict[str, str]:
+    values = settings_of_the_shop()
     if not values.get("SANDBOX"):
         pytest.fail("the stack tests need the demo with its sandbox: run make demo")
     return values

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help install format check check-hub check-web test test-db test-odoo test-stack test-keycrm \
-	test-browser audit evals env build demo demo-keycrm up keys status logs down onec backup restore \
+	test-browser load audit evals env build demo demo-keycrm up keys status logs down onec backup restore \
 	drill purge
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and
@@ -35,6 +35,7 @@ help:
 	@echo "  test-stack  test the running demo from a message to a parcel"
 	@echo "  test-keycrm  test the running demo on KeyCRM"
 	@echo "  test-browser  test the running demo in a browser: the chat, an order, an answer from Odoo"
+	@echo "  load        send many customers at once into the running demo: make load CUSTOMERS=\"50 100\""
 	@echo "  evals       measure the search and the answers with the model of .env (evals/README.md)"
 	@echo "  audit       ask whether a dependency has a known hole"
 	@echo "  format      format, and repair what the linter can"
@@ -85,6 +86,11 @@ test-stack:
 
 test-keycrm:
 	uv run pytest -m keycrm tests/stack
+
+# Each number is a crowd of its own size: make load CUSTOMERS="50 100 200"
+CUSTOMERS ?= 50 100 200
+load:
+	@scripts/load.sh $(CUSTOMERS)
 
 test-browser:
 	cd web && { [ -n "$$CHROMIUM_PATH" ] || pnpm exec playwright install chromium; }
