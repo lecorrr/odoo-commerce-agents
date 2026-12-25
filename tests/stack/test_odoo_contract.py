@@ -296,8 +296,9 @@ async def test_what_changed_is_listed_until_it_was_reported(exchange: OdooExchan
         async def nothing_left(marketplace: Marketplace = marketplace) -> bool:
             return not await exchange.changed_listings(marketplace)
 
-        rows = await exchange.changed_listings(marketplace)
-        await exchange.report_listings([ListingOutcome(listing=row) for row in rows])
+        # The hub of the running shop asks for them too, and may have been quicker.
+        if rows := await exchange.changed_listings(marketplace):
+            await exchange.report_listings([ListingOutcome(listing=row) for row in rows])
         await until(nothing_left, f"{marketplace} to be up to date")
 
 
