@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 (2026-12-25)
+
+- `make load` sends many customers at once into the running demo, shows how long they wait, and looks in
+  Odoo for the order of each. It found the three faults below.
+- The assistant answers 32 customers at the same time. It was 8, so the others waited while the machine
+  was idle. `ANSWERS_AT_ONCE` in `.env` changes it. With a model on your own machine it has to be as many
+  as that answers at once, see [GO_LIVE](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
+- An order no longer waits behind the copies of other chats. With 300 customers, 64 of them answered at
+  the same time, its number took up to 23 seconds, and now takes less than 3.
+- Odoo works 40% less for each customer. While the assistant answers, a question is copied there together
+  with its answer, up to ten seconds later. A chat that a person has is copied at once, as before.
+
 ## 0.1.1 (2026-12-25)
 
 - Fixed: `make demo` and `make check` stopped with "Pool overlaps with other one on this address space"
