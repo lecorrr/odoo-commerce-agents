@@ -227,7 +227,7 @@ def _keycrm(settings: Settings, client: httpx.AsyncClient, per_minute: int) -> _
 async def open_model(settings: Settings, stack: AsyncExitStack) -> LanguageModel:
     if settings.llm_provider == "scripted":
         log.warning("LLM_PROVIDER=scripted: a few rules answer the customers, not an AI")
-        return ScriptedModel()
+        return ScriptedModel(settings.llm_scripted_seconds)
     prices = prices_for(settings.llm_model, settings.llm_prices)
     timeout = settings.longest_answer_seconds
     if settings.llm_provider == "claude":

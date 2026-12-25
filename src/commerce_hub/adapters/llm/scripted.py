@@ -4,6 +4,7 @@ It lets the whole system run without a key, in tests and for a first look. It un
 plainest sentences. Everything around it is real: the tools, the checks, the orders.
 """
 
+import asyncio
 import json
 import re
 from collections.abc import Generator, Sequence
@@ -46,23 +47,35 @@ _NO_ANSWER = "Зараз не можу це перевірити. Спробуй
 class ScriptedModel:
     name = "scripted"
 
+    def __init__(self, seconds_per_step: float = 0) -> None:
+        """A real model takes seconds for each step. A load test needs them here too."""
+        self._seconds_per_step = seconds_per_step
+
     async def check(self) -> None:
         return
 
     def start(
         self, system: str, history: Sequence[Utterance], tools: Sequence[ToolSpec]
     ) -> Dialogue:
-        return _ScriptedDialogue(history, has_branches=any(t.name == "find_branch" for t in tools))
+        return _ScriptedDialogue(
+            history,
+            has_branches=any(t.name == "find_branch" for t in tools),
+            seconds_per_step=self._seconds_per_step,
+        )
 
 
 class _ScriptedDialogue:
-    def __init__(self, history: Sequence[Utterance], *, has_branches: bool) -> None:
+    def __init__(
+        self, history: Sequence[Utterance], *, has_branches: bool, seconds_per_step: float
+    ) -> None:
         self._text = _CONTEXT.sub("", history[-1].text)
         self._history = history
         self._has_branches = has_branches
+        self._seconds_per_step = seconds_per_step
         self._plan: _Plan | None = None
 
     async def next(self, results: Sequence[ToolResult] = (), note: str = "") -> ModelReply:
+        await asyncio.sleep(self._seconds_per_step)
         try:
             if self._plan is None:
                 self._plan = self._answer()

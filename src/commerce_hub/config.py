@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     llm_base_url: str | None = None  # of another server with OpenAI's API, such as Ollama
     llm_effort: Literal["none", "low", "medium", "high"] = "low"
     llm_prices: str = ""
+    llm_scripted_seconds: float = Field(default=0, ge=0, le=30)
     longest_answer_seconds: int = Field(default=60, ge=10, le=900)
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None

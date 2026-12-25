@@ -1,12 +1,14 @@
 """The stand-in for the model has to be good enough for the demo: a question, an order, a person."""
 
+import time
 from decimal import Decimal
 
 import pytest
 
 from commerce_hub.adapters.llm.scripted import ScriptedModel
-from commerce_hub.contracts import Handler, HandoffReason, OrderStatus
+from commerce_hub.contracts import Author, Handler, HandoffReason, OrderStatus
 from commerce_hub.errors import Unavailable
+from commerce_hub.ports import Utterance
 from tests.house import House
 
 
@@ -95,3 +97,12 @@ async def test_a_back_office_that_is_down(scripted: House) -> None:
     await scripted.customer("Є намети?")
     await scripted.work("turn", "send")
     assert scripted.sender.texts[-1].startswith("Зараз не можу це перевірити")
+
+
+async def test_each_step_takes_the_time_of_a_real_model() -> None:
+    question = Utterance(Author.CUSTOMER, "Є намет на двох?")
+    dialogue = ScriptedModel(seconds_per_step=0.05).start("", [question], ())
+    began = time.monotonic()
+    first = await dialogue.next()
+    assert [call.name for call in first.calls] == ["search_products"]
+    assert time.monotonic() - began >= 0.05
