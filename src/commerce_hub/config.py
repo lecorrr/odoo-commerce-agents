@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     llm_prices: str = ""
     llm_scripted_seconds: float = Field(default=0, ge=0, le=30)
     longest_answer_seconds: int = Field(default=60, ge=10, le=900)
+    answers_at_once: int = Field(default=32, ge=1, le=200)
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     embeddings_base_url: str | None = None

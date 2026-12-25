@@ -197,12 +197,18 @@ LLM_BASE_URL=http://host.docker.internal:11434/v1
 LLM_MODEL=gemma4:12b
 LLM_EFFORT=low
 LLM_PRICES=0/0/0/0
+ANSWERS_AT_ONCE=1
 EMBEDDINGS_BASE_URL=http://host.docker.internal:11434/v1
 EMBEDDINGS_MODEL=embeddinggemma
 ```
 
 The last two lines go with Claude just as well: that model has 300 million parameters, and a processor
 is enough for it.
+
+`ANSWERS_AT_ONCE` is as many questions as the server of the model takes at the same time. Ollama takes
+one, unless `OLLAMA_NUM_PARALLEL` says more, and each needs memory of its own on the card. Customers
+beyond this number wait in the hub's queue. In Ollama's their waiting would count as the time of the
+answer, and after `LONGEST_ANSWER_SECONDS` they would get a person.
 
 Ollama itself needs two settings, both in the environment of its service:
 

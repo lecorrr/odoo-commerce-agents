@@ -92,6 +92,7 @@ one of these is the reason:
 | `The database holds the … shop, and .env describes the … one` | `.env` was changed from the invented shop to a real one or back. Each needs a database of its own: [going live](../GO_LIVE.md#3-the-settings), section 3 |
 | `Pool overlaps with other one on this address space` | Another network on this machine has the addresses of the shop's. Put free ones into `SUBNET` in `.env`, such as `198.18.61.0/26`, and start again |
 | `no space left on device` | `docker system df` shows who took it. `docker builder prune` frees the build cache, and old folders in `backups/` can go when restic has them |
+| Answers are slow on a busy day | `docker stats`. If `odoo` stays near 100%, that is the limit: Odoo is one process. If the machine is idle, customers wait for their turn: raise `ANSWERS_AT_ONCE` in `.env` as far as the account with the model allows, then `make up` |
 | The bill for the model grows | `DAILY_BUDGET_USD` is the ceiling for a day. After it every chat goes to a person |
 
 ## 5. Somebody attacks, or a key got out

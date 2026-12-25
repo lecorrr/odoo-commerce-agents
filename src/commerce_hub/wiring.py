@@ -118,6 +118,7 @@ async def open_app(settings: Settings, process: Process) -> AsyncIterator[App]:
             messages_per_minute=settings.messages_per_minute,
             daily_budget_usd=settings.daily_budget_usd,
             longest_answer=timedelta(seconds=settings.longest_answer_seconds),
+            answers_at_once=settings.answers_at_once,
             onec_price_type=settings.onec_price_type,
             index_every=timedelta(minutes=1 if settings.backoffice == "odoo" else 30),
         )

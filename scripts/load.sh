@@ -19,7 +19,7 @@ finish() {
         echo "The last warnings of the worker, whose log ends here:" >&2
         docker compose logs --no-log-prefix worker | grep -v '"level": "info"' | tail -n 20 >&2
     fi
-    start_worker
+    start_worker -u ANSWERS_AT_ONCE
 }
 trap finish EXIT
 trap 'exit 130' INT TERM

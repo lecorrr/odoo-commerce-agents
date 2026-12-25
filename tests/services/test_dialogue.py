@@ -1,5 +1,6 @@
 """From a customer's message to the reply that reaches them."""
 
+import asyncio
 import re
 from dataclasses import replace
 from datetime import timedelta
@@ -7,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 
+from commerce_hub.adapters.llm.scripted import ScriptedModel
 from commerce_hub.contracts import Author, Channel, Delivery, Handler, HandoffReason
 from commerce_hub.core.toolbox import TOOLS_WITHOUT_BRANCHES
 from commerce_hub.errors import Refused, Unavailable
@@ -199,6 +201,24 @@ async def test_a_long_outage_of_the_model_calls_a_person(house: House) -> None:
         HandoffReason.ASSISTANT_FAILED,
     )
     assert [notice[0] for notice in house.notifier.notices] == ["assistant_silent"]
+
+
+async def test_no_more_customers_are_answered_at_once_than_the_model_takes(house: House) -> None:
+    hub = house.build(model=ScriptedModel(seconds_per_step=60), rules={"answers_at_once": 3})
+    for chat in "abcde":
+        await house.customer("Є намет на двох?", chat_id=chat)
+    await house.everything_is_due()
+
+    async def being_answered() -> int:
+        return sum(job["state"] == "running" for job in await house.jobs())
+
+    async with asyncio.timeout(5), asyncio.TaskGroup() as group:
+        work = group.create_task(hub.queue.serve(hub.crews, asyncio.Event()))
+        while await being_answered() < 3:  # noqa: ASYNC110  # a database has no event
+            await asyncio.sleep(0.02)
+        await asyncio.sleep(0.1)
+        assert await being_answered() == 3
+        work.cancel()
 
 
 async def test_a_wrong_key_is_not_tried_twice(house: House) -> None:

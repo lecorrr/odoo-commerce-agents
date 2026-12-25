@@ -76,6 +76,7 @@ class Rules:
     messages_per_minute: int = 20
     daily_budget_usd: Decimal = Decimal(20)
     longest_answer: timedelta = timedelta(seconds=60)
+    answers_at_once: int = 32
     onec_price_type: str = "Роздрібна"
     index_every: timedelta = timedelta(minutes=1)
     retention: Retention = field(default_factory=Retention)
@@ -121,7 +122,7 @@ def build_hub(
         onec=onec,
         queue=Queue(database, signals, works, routines),
         crews=(
-            Crew(8, frozenset({"turn"})),
+            Crew(rules.answers_at_once, frozenset({"turn"})),
             Crew(8, frozenset(works) - slow - {"turn"}),
             Crew(3, slow),
         ),
