@@ -123,22 +123,25 @@ takes two seconds for each step, as a real one may. At the end the test looks in
 ```
              an answer of the assistant                 the order is       a page
 customers   number  half within  95 % within  longest   in Odoo, 95 %     95 %
-       50      158        5.7 s        6.0 s    6.1 s          0.3 s   0.09 s
-      100      318        5.7 s        6.0 s    6.3 s          0.4 s   0.08 s
-      200      449       15.8 s       17.1 s   17.6 s          0.5 s   0.09 s
+       50      159        5.7 s        6.0 s    6.1 s          0.1 s   0.02 s
+      100      317        5.6 s        5.8 s    6.0 s          0.1 s   0.02 s
+      200      488       13.9 s       15.6 s   16.7 s          0.1 s   0.01 s
 
-All 2300 messages were answered. 575 orders are in Odoo, each once.
+All 2396 messages were answered. 599 orders are in Odoo, each once.
 ```
 
 - An answer cannot take less than 5.5 seconds here: two steps of the model, and a second and a half in
   which the customer may write more.
 - The assistant answers 32 customers at the same time, so with 200 some wait for their turn.
-  `ANSWERS_AT_ONCE=64 make load CUSTOMERS=200` brought 95% of the answers within 7.6 seconds. How far
-  this may go is up to the account with the model.
-- With 300 customers Odoo, which is one process, became the limit.
+  `ANSWERS_AT_ONCE` changes that. How far it may go is up to the account with the model.
 
-This was a virtual machine with 4 processors at 2.1 GHz and 16 GB, which played the customers as well.
-It says nothing about the speed of Claude or OpenAI, or about how good their answers are. The test
+This was a desktop with a Ryzen 9 7900X3D and 30 GB of memory, which played the customers as well. On a
+virtual machine with 4 processors at 2.1 GHz and 16 GB, 95% of the answers to the 200 came within 17.1
+seconds, not much later than here: they wait for the model, not for the machine. With 64 answered at
+the same time it was 7.6 seconds there, and with 300 customers Odoo, which is one process, became the
+limit.
+
+The test says nothing about the speed of Claude or OpenAI, or about how good their answers are. It
 takes six minutes, and Ctrl+C ends it with what it has measured so far. It removes its orders from Odoo
 and leaves its chats there, closed.
 
