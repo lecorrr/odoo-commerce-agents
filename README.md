@@ -135,11 +135,22 @@ All 2396 messages were answered. 599 orders are in Odoo, each once.
 - The assistant answers 32 customers at the same time, so with 200 some wait for their turn.
   `ANSWERS_AT_ONCE` changes that. How far it may go is up to the account with the model.
 
-This was a desktop with a Ryzen 9 7900X3D and 30 GB of memory, which played the customers as well. On a
-virtual machine with 4 processors at 2.1 GHz and 16 GB, 95% of the answers to the 200 came within 17.1
-seconds, not much later than here: they wait for the model, not for the machine. With 64 answered at
-the same time it was 7.6 seconds there, and with 300 customers Odoo, which is one process, became the
-limit.
+With `ANSWERS_AT_ONCE=64 make load CUSTOMERS="200 300"` the 200 no longer wait for a turn:
+
+```
+             an answer of the assistant                 the order is       a page
+customers   number  half within  95 % within  longest   in Odoo, 95 %     95 %
+      200      649        5.6 s        5.7 s    6.0 s          0.1 s   0.02 s
+      300      855        8.7 s        9.7 s   10.1 s          0.1 s   0.02 s
+
+All 3724 messages were answered. 931 orders are in Odoo, each once.
+```
+
+This was a desktop with a Ryzen 9 7900X3D and 30 GB of memory, which played the customers as well. The
+300 did not reach its limit: 64 answers with four seconds of the model in each make 16 a second, and
+that is about what they got. A virtual machine with 4 processors at 2.1 GHz and 16 GB did the first
+table in nearly the same time. With 64 it needed 7.6 seconds for 95% of the answers to the 200, and
+with 300 Odoo, which is one process, fell behind.
 
 The test says nothing about the speed of Claude or OpenAI, or about how good their answers are. It
 takes six minutes, and Ctrl+C ends it with what it has measured so far. It removes its orders from Odoo
