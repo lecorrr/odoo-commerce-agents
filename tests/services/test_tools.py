@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -81,18 +82,35 @@ async def test_a_sum_is_counted_by_code(house: House) -> None:
 async def test_a_sum_with_delivery(house: House) -> None:
     where = {"city_ref": LVIV.ref, "branch_ref": BRANCH.ref}
     answer = await result(house, "calculate_order", items=TWO_TENTS, **where)
-    assert json.loads(answer.content)["delivery"] == {
+    order = json.loads(answer.content)
+    assert order["delivery"] == {
         "possible": True,
         "reason": None,
         "price": "95 грн",
         "paid_by_shop": False,
         "arrives_on": "2026-12-27",
     }
-    house.office.quote = DeliveryPrice(available=False, reason="посилка заважка для поштомата")
+    assert order["total_with_delivery"] == "8 495 грн"
+
+
+@pytest.mark.parametrize(
+    ("quote", "total"),
+    [
+        (DeliveryPrice(available=True, price=Decimal(95), paid_by_shop=True), "8 400 грн"),
+        (DeliveryPrice(available=True, price=None, paid_by_shop=True), "8 400 грн"),
+        (DeliveryPrice(available=True, price=None, paid_by_shop=False), None),
+        (DeliveryPrice(available=False, reason="посилка заважка для поштомата"), None),
+    ],
+)
+async def test_the_whole_sum_holds_what_the_customer_pays(
+    house: House, quote: DeliveryPrice, total: str | None
+) -> None:
+    house.office.quote = quote
+    where = {"city_ref": LVIV.ref, "branch_ref": BRANCH.ref}
     answer = await result(house, "calculate_order", items=TWO_TENTS, **where)
-    delivery = json.loads(answer.content)["delivery"]
-    assert (delivery["possible"], delivery["price"]) == (False, None)
-    assert delivery["reason"] == "посилка заважка для поштомата"
+    order = json.loads(answer.content)
+    assert order["delivery"]["reason"] == quote.reason
+    assert order.get("total_with_delivery") == total
 
 
 async def test_cities_with_one_name_are_told_apart(

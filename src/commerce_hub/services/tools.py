@@ -260,6 +260,9 @@ class Tools:
                 "paid_by_shop": quote.paid_by_shop,
                 "arrives_on": quote.arrives_on.isoformat() if quote.arrives_on else None,
             }
+            price = Decimal(0) if quote.paid_by_shop else quote.price
+            if quote.available and price is not None:
+                result["total_with_delivery"] = _money(total + price)
         return result
 
     async def _find_branch(self, wanted: FindBranch, desktop: Desktop) -> Any:
