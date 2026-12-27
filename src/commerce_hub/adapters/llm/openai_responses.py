@@ -65,14 +65,16 @@ class OpenAIModel:
     def usage(self, response: Response) -> Usage:
         if response.usage is None:
             return Usage()
-        cached = response.usage.input_tokens_details.cached_tokens or 0
+        details = response.usage.input_tokens_details
+        cached = details.cached_tokens or 0
+        written = details.cache_write_tokens or 0  # servers that copy the API leave it out
         output = response.usage.output_tokens
-        fresh = response.usage.input_tokens - cached
+        fresh = response.usage.input_tokens - cached - written
         return Usage(
             input_tokens=response.usage.input_tokens,
             cached_tokens=cached,
             output_tokens=output,
-            cost_usd=self._prices.cost(fresh, cached, 0, output),
+            cost_usd=self._prices.cost(fresh, cached, written, output),
         )
 
 
@@ -135,7 +137,7 @@ def _reply(response: Response, usage: Usage) -> ModelReply:
     for item in response.output:
         if item.type == "function_call":
             calls.append(ToolCall(item.call_id, item.name, _arguments(item.arguments)))
-        elif item.type == "message":
+        elif item.type == "message" and item.phase != "commentary":  # notes on its own work
             for part in item.content:
                 if part.type == "refusal":
                     return ModelReply(Stop.REFUSED, usage=usage)

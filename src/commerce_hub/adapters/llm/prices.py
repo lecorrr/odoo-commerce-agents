@@ -35,6 +35,9 @@ _KNOWN = {
     "claude-opus-5-5": ("4", "0.20", "5", "20"),
     "claude-sonnet-5-6": ("2", "0.10", "2.50", "10"),
     "claude-haiku-5-5": ("0.10", "0.01", "0.125", "0.50"),
+    "gpt-6.2-sol": ("2", "0.10", "2.50", "10"),
+    "gpt-6.1-terra": ("1", "0.05", "1.25", "5"),
+    "gpt-6-luna": ("0.10", "0.01", "0.125", "0.50"),
 }
 
 
@@ -44,7 +47,7 @@ def prices_for(model: str, given: str) -> Prices:
     if parts is None or len(parts) != 4:
         raise ConfigError(
             f"LLM_PRICES is needed for {model}: input/cached/cache write/output in US dollars per"
-            " million tokens, for example 0.75/0.075/0/4.50, or 0/0/0/0 for a local model"
+            " million tokens, for example 1/0.05/1.25/5, or 0/0/0/0 for a local model"
         )
     try:
         return Prices(*(Decimal(part.strip()) for part in parts))

@@ -38,6 +38,11 @@ def words(text: str) -> dict[str, Any]:
     return message({"type": "output_text", "text": text, "annotations": []})
 
 
+def spent(**details: int) -> dict[str, Any]:
+    used = {"input_tokens": 1000, "output_tokens": 50, "total_tokens": 1050}
+    return {**answer([words("Так.")]), "usage": {**used, "input_tokens_details": details}}
+
+
 def answer(output: list[Any], status: str = "completed", reason: str = "") -> dict[str, Any]:
     return {
         "id": "resp_1", "object": "response", "created_at": 1, "status": status, "model": "m",
@@ -53,7 +58,7 @@ def answer(output: list[Any], status: str = "completed", reason: str = "") -> di
 
 @pytest.fixture
 async def model(stub: HttpStub) -> AsyncIterator[OpenAIModel]:
-    prices = prices_for("some-model", "1/0.1/0/4")
+    prices = prices_for("some-model", "1/0.1/1.25/4")
     async with openai.AsyncOpenAI(api_key="test", base_url=stub.url, max_retries=0) as client:
         yield OpenAIModel(client, "some-model", prices)
 
@@ -81,6 +86,27 @@ async def test_a_tool_is_called_and_the_reasoning_goes_back(
     assert kinds == ["user", "reasoning", "function_call", "function_call_output", "user"]
     assert following["input"][1]["encrypted_content"] == "abc"
     assert following["input"][3]["output"] == "ERROR: no such thing"
+
+
+@pytest.mark.parametrize(
+    ("details", "cost"),
+    [
+        # 100 fresh at $1, 800 from the cache at $0.10, 100 into it at $1.25, 50 of output at $4
+        ({"cached_tokens": 800, "cache_write_tokens": 100}, "0.000505"),
+        ({"cached_tokens": 800}, "0.00048"),  # as Ollama counts them
+    ],
+)
+async def test_what_goes_into_the_cache_is_paid_for(
+    stub: HttpStub, model: OpenAIModel, details: dict[str, int], cost: str
+) -> None:
+    stub.reply(spent(**details))
+    assert (await model.start("", HISTORY, []).next()).usage.cost_usd == Decimal(cost)
+
+
+async def test_notes_on_its_own_work_are_not_the_answer(stub: HttpStub, model: OpenAIModel) -> None:
+    note = {**words("Спершу пошукаю намет."), "phase": "commentary"}
+    stub.reply(answer([note, {**words("Є за 4200 грн."), "phase": "final_answer"}]))
+    assert (await model.start("", HISTORY, []).next()).text == "Є за 4200 грн."
 
 
 @pytest.mark.parametrize("arguments", ["{broken", '["a list"]'])
