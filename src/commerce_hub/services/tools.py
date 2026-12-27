@@ -253,6 +253,11 @@ class Tools:
                 order.city_ref,
                 order.branch_ref or None,
             )
+            if order.branch_ref and quote.available:
+                result["note"] = (
+                    "Якщо отримувач, телефон і оплата вже відомі, не відповідай сам: "
+                    "виклич propose_order, він покаже клієнтові й суму."
+                )
             result["delivery"] = {
                 "possible": quote.available,
                 "reason": quote.reason,

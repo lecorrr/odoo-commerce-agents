@@ -91,6 +91,15 @@ async def test_a_sum_with_delivery(house: House) -> None:
         "arrives_on": "2026-12-27",
     }
     assert order["total_with_delivery"] == "8 495 грн"
+    assert "propose_order" in order["note"]
+
+
+async def test_only_an_order_that_can_leave_is_worth_showing(house: House) -> None:
+    where = {"city_ref": LVIV.ref, "branch_ref": BRANCH.ref}
+    house.office.quote = DeliveryPrice(available=False, reason="посилка заважка для поштомата")
+    for place in (where, where | {"branch_ref": None}):
+        answer = await result(house, "calculate_order", items=TWO_TENTS, **place)
+        assert "note" not in json.loads(answer.content), place
 
 
 @pytest.mark.parametrize(
