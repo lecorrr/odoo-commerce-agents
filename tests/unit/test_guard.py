@@ -140,8 +140,31 @@ def test_a_price_belongs_to_its_product() -> None:
     ):
         assert unsupported(reply, known) == [], reply
     assert unsupported("Намет «Озеро 4» коштує 4 200 грн.", known) == ["4 200 грн"]
-    known.add_tool_result({"goods_total": "4 200 грн"})
-    assert unsupported("Разом із «Озеро 4» вийде 4 200 грн.", known) == []
+    known.add_tool_result({"goods_total": "4 200 грн", "total_with_delivery": "4 280 грн"})
+    known.add_tool_result({"products": [{"name": "Рюкзак «Плай»", "price": "4 280 грн"}]})
+    for reply in ("Разом із «Озеро 4» вийде 4 200 грн.", "«Озеро 4» з доставкою: 4 280 грн."):
+        assert unsupported(reply, known) == [], reply
+
+
+@pytest.mark.parametrize(
+    ("reply", "held_back"),
+    [
+        ("Разом 2 каремати «Стежка» по 380 грн і 3 газові балони по 185 грн.", []),
+        ("Менший є за 4 200 грн; а просторий «Край 4» коштує 7 900 грн.", []),
+        ("780 грн коштує «Іскра», 380 грн коштує «Стежка».", []),
+        ("Газовий балон коштує 380 грн.", ["380 грн"]),
+        ("Каремат «Стежка» коштує 185 грн.", ["185 грн"]),
+        ("За 4 200 грн беріть «Край 4».", ["4 200 грн"]),
+        ("«Край 4» коштує 7 900 грн, а зі складу 4 200 грн.", ["4 200 грн"]),
+    ],
+)
+def test_a_price_belongs_to_the_product_beside_it(reply: str, held_back: list[str]) -> None:
+    others = [
+        {"name": "Газовий балон 230 г", "price": "185 грн"},
+        {"name": "Каремат «Стежка»", "price": "380 грн"},
+        {"name": "Газовий пальник «Іскра»", "price": "780 грн"},
+    ]
+    assert unsupported(reply, evidence({"products": [TENT, LARGER_TENT, *others]})) == held_back
 
 
 def test_terms_and_dates_come_from_articles_and_quotes() -> None:

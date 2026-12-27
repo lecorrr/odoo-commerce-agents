@@ -83,8 +83,11 @@ _HANDED_OVER = re.compile(
     r"|\bI(?:'m| am| have|'ve)\s+(?:transferr|connect|pass|forward)\w*",
     re.IGNORECASE,
 )
-_MONEY_KEYS = frozenset({"price", "total", "goods_total", "delivery_price", "amount"})
+_MONEY_KEYS = frozenset(
+    {"price", "total", "goods_total", "total_with_delivery", "delivery_price", "amount"}
+)
 _IN_QUOTES = re.compile(r"«([^»]+)»")
+_LONG_WORD = re.compile(r"[^\W\d_]{5,}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +107,8 @@ class Evidence:
     last_order: str | None = None  # made in this conversation, whenever that was
     order_seen: bool = False  # looked up for this very answer
     _shop: set[Fact] = field(default_factory=set)
-    _prices: dict[Decimal, set[str]] = field(default_factory=dict)  # and whose they are
+    # And whose they are: the words that stand in every text about the product.
+    _prices: dict[Decimal, set[tuple[str, ...]]] = field(default_factory=dict)
     _sums: set[Decimal] = field(default_factory=set)  # everything else that is money
     _customer: set[Fact] = field(default_factory=set)
     _numbers: set[Decimal] = field(default_factory=set)
@@ -170,7 +174,7 @@ class Evidence:
     def _add_price(self, price: str, product: str) -> None:
         if (amount := _amount(price)) is not None:
             self._shop.add((Kind.MONEY, amount))
-            self._prices.setdefault(amount, set()).add(_short_name(product))
+            self._prices.setdefault(amount, set()).add(_called(product))
 
     def confirms(self, claim: Claim, sentence: Sentence) -> bool:
         if claim.kind is Kind.NAME:
@@ -188,15 +192,24 @@ class Evidence:
         return may_repeat and claim.facts <= self._shop | self._customer
 
     def _is_price_of_another(self, claim: Claim, sentence: str) -> bool:
-        """The sentence names products, and the sum is the price of none of them."""
-        words = squeezed(sentence)
-        named = {name for names in self._prices.values() for name in names if name in words}
-        return bool(named) and any(
+        """A product is named beside the sum, and it is the price of none in the sentence."""
+        beside = sentence.partition(claim.words)[0] + claim.clause[1]
+        named = self._named_in(sentence)
+        return bool(self._named_in(beside)) and any(
             isinstance(amount, Decimal)
             and amount not in self._sums
             and named.isdisjoint(self._prices.get(amount, named))
             for _, amount in claim.facts
         )
+
+    def _named_in(self, text: str) -> set[tuple[str, ...]]:
+        text = squeezed(text)
+        return {
+            words
+            for products in self._prices.values()
+            for words in products
+            if all(word in text for word in words)
+        }
 
     def _may_repeat(self, claim: Claim, ours: bool) -> bool:
         """Whether the words of the customer are enough here."""
@@ -295,7 +308,11 @@ def _amount(text: str) -> Decimal | None:
     return money(found[1]) if found else None
 
 
-def _short_name(product: str) -> str:
-    """«Намет «Карпати 2» (зелений)» is called «Карпати 2» in a conversation."""
-    found = _IN_QUOTES.search(product)
-    return squeezed(found[1] if found else product)
+def _called(product: str) -> tuple[str, ...]:
+    """«Намет «Карпати 2» (зелений)» is called «Карпати 2» in a conversation. «Газовий балон 230 г»
+    becomes «три газові балони», so only the beginnings of its words count.
+    """
+    if found := _IN_QUOTES.search(product):
+        return (squeezed(found[1]),)
+    beginnings = tuple(word[:5] for word in _LONG_WORD.findall(product.casefold()))
+    return beginnings or (squeezed(product),)
