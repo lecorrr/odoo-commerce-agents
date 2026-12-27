@@ -43,7 +43,7 @@ _DUTY = re.compile(
 # «Ні, знижки 50% немає»: a refusal repeats the words of the customer.
 _DENIAL = re.compile(r"\b(?:не|ні|немає|нема|нет|not?)\b", re.IGNORECASE)
 _BUDGET = re.compile(
-    r"\b(?:до|меж\w+|бюджет\w*|ліміт\w*|вклад\w*|ваш(?:і|их)|понад|дешевш\w*|дорожч\w*"
+    r"\b(?:до|меж\w+|бюджет\w*|ліміт\w*|вкла[дс]\w*|ваш(?:і|их)|понад|дешевш\w*|дорожч\w*"
     r"|менш\w*|більш\w*|under|up to|within|limit of|budget of)\b[^\d]{0,12}$",
     re.IGNORECASE,
 )
@@ -75,7 +75,9 @@ _ORDER_DONE = re.compile(
 _NOT_DONE_YET = re.compile(
     r"\b(?:щоб|якщо|коли|буде|чи|на як\w+|де|если|когда|чтобы|if|when|will|once)\b", re.IGNORECASE
 )
+# «Хочете, щоб я покликав менеджера?» only offers it.
 _HANDED_OVER = re.compile(
+    r"(?<!щоб )(?<!щоб я )"
     r"\b(?:переда(?:в|ла|ли|ю|ємо|ём)|кличу|покликав|покликала|з'єдную|перемикаю|зову|позвал[аи]?)\b"
     r"[^.!?\n]{0,40}\b(?:менеджер|оператор|людин|коле|человек)"
     r"|\bI(?:'m| am| have|'ve)\s+(?:transferr|connect|pass|forward)\w*",
