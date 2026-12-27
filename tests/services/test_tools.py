@@ -133,7 +133,11 @@ async def test_cities_with_one_name_are_told_apart(
     ("items", "problem"),
     [
         ([{"sku": "TENT-9", "quantity": 1}], "артикула TENT-9 немає"),
-        ([{"sku": "TENT-2-GR", "quantity": 6}], "Намет «Край 2»: є лише 5 шт"),
+        (
+            [{"sku": "TENT-2-GR", "quantity": 6}],
+            "Намет «Край 2»: є лише 5 шт, крім нього TENT-2-OR (помаранчевий): є, 1 шт",
+        ),
+        ([{"sku": "TENT-4", "quantity": 1}], "не можна: Намет «Край 4»: є лише 0 шт"),
         ([{"sku": "TENT-2-GR", "quantity": 0}], "items.0.quantity"),
         ([{"sku": "GAS-230", "quantity": 60}] * 2, "більше 99 шт оформлює менеджер"),
         ([], "items"),

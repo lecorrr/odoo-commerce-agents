@@ -370,7 +370,8 @@ class Tools:
                     f"артикула {sku} немає: знайди товар через search_products і виклич знову"
                 )
             elif offer.available is not None and offer.available < quantity:
-                problems.append(f"{offer.name}: є лише {offer.available} шт")
+                others = await self._other_variants(sku)
+                problems.append(f"{offer.name}: є лише {offer.available} шт{others}")
             elif quantity > 99:
                 problems.append(f"{offer.name}: більше 99 шт оформлює менеджер")
         if problems:
@@ -384,6 +385,17 @@ class Tools:
             )
             for sku, quantity in wanted.items()
         ]
+
+    async def _other_variants(self, sku: str) -> str:
+        """The other colours and sizes in stock, for the model to name them without a search."""
+        cards = await self._search.variants(sku)
+        offers = await self._offers([card.sku for card in cards[1:]])
+        in_stock = [
+            f"{_code(card, cards)}: {_stock(offers[card.sku].available)}"
+            for card in cards[1:]
+            if card.sku in offers and offers[card.sku].available != 0
+        ]
+        return f", крім нього {'; '.join(in_stock[:_VARIANTS])}" if in_stock else ""
 
     async def _offers(self, skus: Sequence[str]) -> dict[str, Offer]:
         if not skus:
