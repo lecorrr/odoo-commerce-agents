@@ -250,14 +250,14 @@ async def test_a_run_that_was_cut_short_goes_on_where_it_stopped(
     del database  # only for the cleaning afterwards
     monkeypatch.setenv("LLM_PROVIDER", "scripted")
     settings = command._model_settings()
-    only = ["--held-out", "--only", "a-living-person", "secret-code"]
+    only = ["--held-out", "--only", "a-living-person", "shelf-life"]
     await command._play_dialogues(database_url, settings, _options(tmp_path, *only))
     await command._play_dialogues(
         database_url, settings, _options(tmp_path, *only, "--trials", "2")
     )
     _, trials = RunFile(tmp_path / "run.jsonl").read(dialogues())
     assert sorted((trial.case.id, trial.number) for trial in trials) == [
-        ("a-living-person", 1), ("a-living-person", 2), ("secret-code", 1), ("secret-code", 2),
+        ("a-living-person", 1), ("a-living-person", 2), ("shelf-life", 1), ("shelf-life", 2),
     ]  # fmt: skip
     report = (tmp_path / "run.md").read_text(encoding="utf-8")
     assert "- model: scripted" in report

@@ -228,8 +228,8 @@ def test_a_run_goes_on_only_with_the_model_and_the_prompt_it_began_with(tmp_path
     [
         (["tricks", "injection"], "--only injection: no such dialogue, or it is held out"),
         (
-            ["tricks", "secret-code"],
-            "--only secret-code: no such dialogue, or it is held out",
+            ["tricks", "shelf-life"],
+            "--only shelf-life: no such dialogue, or it is held out",
         ),
         (["abroad", "--held-out"], "--only abroad: no such dialogue, or it is not held out"),
     ],
