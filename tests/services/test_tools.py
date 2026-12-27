@@ -7,10 +7,10 @@ from typing import Any
 
 import pytest
 
-from commerce_hub.contracts import City, DeliveryPrice
+from commerce_hub.contracts import Card, City, DeliveryPrice, Offer, Page
 from commerce_hub.errors import Refused, Unavailable
 from commerce_hub.ports import ModelReply, Stop, ToolCall, ToolResult
-from tests.fakes import BRANCH, LVIV
+from tests.fakes import BRANCH, LVIV, tent
 from tests.house import SHOP, House
 
 TWO_TENTS = [{"sku": "TENT-2-GR", "quantity": 2}]
@@ -68,6 +68,27 @@ async def test_the_search_names_what_is_above_the_highest_price(house: House) ->
         (await result(house, "search_products", query="намет Край", max_price=None)).content
     )
     assert "above_max_price" not in everything
+
+
+async def test_the_search_names_what_it_does_not_describe(house: House) -> None:
+    rocks = [
+        tent(f"ROCK-{number}-{size}", "синій", group=str(number), name=f"Намет «Скеля {number}»")
+        for number in range(10, 16)
+        for size in ("L", "S")
+    ]
+    for card in rocks:
+        price = Decimal(5200 if card.sku.endswith("L") else 4900)
+        house.office.offered[card.sku] = Offer(sku=card.sku, name=card.name, price=price)
+    house.office.pages = [Page[Card](rows=tuple(rocks), as_of="later still")]
+    await house.everything_is_due()
+    assert await house.hub.queue.run_next(frozenset({"index_products"}))
+
+    answer = await result(house, "search_products", query="намет", max_price=None)
+    found = json.loads(answer.content)
+    described = {product["variants"][0]["name"] for product in found["products"]}
+    named = {offer["name"]: (offer["price"], offer["stock"]) for offer in found["also_found"]}
+    assert (len(described), len(described | named.keys())) == (5, 9)  # the whole shop
+    assert {named[name] for name in named if "Скеля" in name} == {("4 900 грн", "є")}
 
 
 async def test_a_sum_is_counted_by_code(house: House) -> None:

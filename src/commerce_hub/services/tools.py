@@ -175,28 +175,38 @@ class Tools:
         groups = await self._search.products(wanted.query, PRODUCTS_SHOWN * 2)
         offers = await self._offers([card.sku for group in groups for card in group])
         ceiling = None if wanted.max_price is None else Decimal(str(wanted.max_price))
-        found, above = [], []
+        found: list[list[Card]] = []
+        above: list[Offer] = []
         for group in groups:
             sold = [offers[card.sku] for card in group if card.sku in offers]
             above += [offer for offer in sold if ceiling is not None and offer.price > ceiling]
             too_dear = {offer.sku for offer in above}
             shown = [card for card in group if card.sku in offers and card.sku not in too_dear]
             if shown:
-                found.append(
-                    {
-                        "category": group[0].category,
-                        "about": _short(group[0].description, 300),
-                        "variants": [_variant(card, offers) for card in shown[:_VARIANTS]],
-                        **self._link(group[0]),
-                    }
-                )
-        result: dict[str, Any] = {"products": found[:PRODUCTS_SHOWN]}
+                found.append(shown)
+        result: dict[str, Any] = {
+            "products": [
+                {
+                    "category": cards[0].category,
+                    "about": _short(cards[0].description, 300),
+                    "variants": [_variant(card, offers) for card in cards[:_VARIANTS]],
+                    **self._link(cards[0]),
+                }
+                for cards in found[:PRODUCTS_SHOWN]
+            ]
+        }
+        if rest := found[PRODUCTS_SHOWN:]:
+            # The cheapest of its kind may be here, and the customer may ask for just that.
+            cheapest = [
+                min((offers[card.sku] for card in cards), key=lambda offer: offer.price)
+                for cards in rest
+            ]
+            result["also_found"] = [
+                {**_named(offer), "stock": _stock(offer.available)} for offer in cheapest
+            ]
         if above:
             # What fits best may cost a little more, and the customer should decide about that.
-            result["above_max_price"] = [
-                {"sku": offer.sku, "name": offer.name, "price": _money(offer.price)}
-                for offer in above[:_ABOVE_MAX_PRICE]
-            ]
+            result["above_max_price"] = [_named(offer) for offer in above[:_ABOVE_MAX_PRICE]]
         elif not found:
             result["note"] = "Нічого не знайдено. Спробуй інші слова."
         return result
@@ -447,13 +457,11 @@ def _code(card: Card, variants: Sequence[Card]) -> str:
 
 def _variant(card: Card, offers: dict[str, Offer]) -> dict[str, Any]:
     offer = offers[card.sku]
-    return {
-        "sku": card.sku,
-        "name": offer.name,
-        "price": _money(offer.price),
-        "stock": _stock(offer.available),
-        "features": card.attributes,
-    }
+    return {**_named(offer), "stock": _stock(offer.available), "features": card.attributes}
+
+
+def _named(offer: Offer) -> dict[str, str]:
+    return {"sku": offer.sku, "name": offer.name, "price": _money(offer.price)}
 
 
 def _stock(available: int | None) -> str:
