@@ -22,6 +22,7 @@ from commerce_hub.core.claims import (
     Sentence,
     bare_sums,
     clause_around,
+    days_of_any_month,
     lone_units,
     money,
     numbers_in,
@@ -52,7 +53,7 @@ _BETWEEN = re.compile(r"\b(?:від|між|от|from|between)\s*$", re.IGNORECAS
 
 _FREE = re.compile(
     r"безкоштовн\w*|бесплатн\w*|(?<!feel )\bfree\b|за (?:наш )?рахунок магазину|за наш рахунок"
-    r"|\b(?:по)?даруємо\b|доставк\w*\s+[ув]\s+подарунок",
+    r"|\b(?:по)?даруємо\b|доставк\w*\s+[ув]\s+подарунок|(?<![\d.,])0\s*(?:грн\b|₴|uah\b)",
     re.IGNORECASE,
 )
 _SOON = re.compile(
@@ -129,7 +130,7 @@ class Evidence:
         """
         for sentence in read(text):
             self._customer.update(fact for claim in sentence.claims for fact in claim.facts)
-        self._customer.update(lone_units(text) | bare_sums(text))
+        self._customer.update(lone_units(text) | bare_sums(text) | days_of_any_month(text))
         self._add_mentions(text)
 
     def add_names(self, text: str) -> None:

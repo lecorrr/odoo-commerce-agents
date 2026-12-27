@@ -184,6 +184,8 @@ def test_the_unit_may_stand_in_the_name_of_a_field() -> None:
         ("Повернення безкоштовне.", True),
         ("Посилка зберігається безкоштовно кілька днів.", False),
         ("Доставка не безкоштовна.", False),
+        ("Від 3000 грн доставка коштує 0 грн.", False),
+        ("Доставка ліхтарика 0 грн.", True),
         ("Не хвилюйтеся, доставка безкоштовна.", True),
     ],
 )
@@ -236,6 +238,37 @@ def test_a_budget_and_a_plan_of_the_customer_may_be_repeated() -> None:
 )
 def test_a_customer_seldom_names_the_currency_of_a_budget(asked: str, reply: str) -> None:
     assert unsupported(reply, evidence({"products": [TENT, LARGER_TENT]}, asked=asked)) == []
+
+
+def test_a_day_may_be_said_with_its_year() -> None:
+    known = evidence({"free_until": "2026-12-27"})
+    for reply in ("Зберігання до 27 грудня 2026 року.", "Хранение до 27 декабря 2026 года."):
+        assert unsupported(reply, known) == [], reply
+    assert unsupported("Зберігання до 28 грудня 2026 року.", known) == ["28 грудня"]
+    assert unsupported("Гарантія 26 років.", known) == ["26 років"]
+
+
+def test_a_day_without_its_month() -> None:
+    known = evidence(asked="треба щоб до 12 числа була")
+    assert unsupported("Ви маєте на увазі 12 січня?", known) == []
+    assert unsupported("Ви маєте на увазі 13 січня?", known) == ["13 січня"]
+    assert unsupported("Привеземо до 12 січня.", known) == ["12 січня"]
+
+
+def test_two_and_a_half_is_one_number() -> None:
+    known = evidence(said=("Пів літра закипає за дві з половиною хвилини.",))
+    assert unsupported("Закипає за 2,5 хвилини.", known) == []
+    assert unsupported("Закипає за 2 хвилини.", known) == ["2 хвилини"]
+
+
+def test_the_number_of_people_opens_no_range() -> None:
+    known = evidence(asked="не більше 9000")
+    assert unsupported("Підібрати дешевший комплект на двох до 9 000 грн?", known) == []
+
+
+def test_a_number_after_a_semicolon_is_no_price() -> None:
+    reply = "Візьміть ще 2 зелені за тією ж ціною; зелених є 14."
+    assert unsupported(reply, evidence({"products": [TENT]})) == []
 
 
 @pytest.mark.parametrize("asked", ["«Край 4» за 4200 ще є?", "«Край 4» за 4200 грн ще є?"])

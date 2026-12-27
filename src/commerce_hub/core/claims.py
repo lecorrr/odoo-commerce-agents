@@ -51,7 +51,7 @@ _MONEY = re.compile(
 # «Коштує 3990.» has no currency. What follows shows that it is not «2 шт» or «65 літрів».
 _PRICED = re.compile(
     r"\b(?:кошту\w*|цін(?:[аиіу]|ою)|варту\w*|варт[іо]ст\w*|стоит|стоят|цен[аыу]|costs?|price)\b"
-    rf"[^.!?\n\d]{{0,30}}?({_NUMBER})(?=\s*(?:$|[.,;!?)]|за\b|кож|і\b|та\b|тис))(\s*тис\w*)?",
+    rf"[^.!?;\n\d]{{0,30}}?({_NUMBER})(?=\s*(?:$|[.,;!?)]|за\b|кож|і\b|та\b|тис))(\s*тис\w*)?",
     re.IGNORECASE,
 )
 _CHEAPEST = 10  # «Ціна Карпати 2.» names a tent
@@ -69,8 +69,9 @@ _UNITS = (
     (r"рік\b|рок(?:и|ів|у|ах)?\b|річн\w*|год[аы]\b|лет\b|years?\b", "months", 12),
 )
 _UNIT = "|".join(f"(?P<unit{place}>{written})" for place, (written, _, _) in enumerate(_UNITS))
+# «27 грудня 2026 року» holds a day and no term.
 _TERM = re.compile(
-    rf"{_NUMBERS}[\s\u00a0-]*(?P<working>(?:робоч|рабоч|working|business)\w*\s+)?(?:{_UNIT})",
+    rf"(?<!\d)(?!(?:19|20)\d\d\s+(?:рок|год)){_NUMBERS}[\s\u00a0-]*(?P<working>(?:робоч|рабоч|working|business)\w*\s+)?(?:{_UNIT})",
     re.IGNORECASE,
 )
 # «Гарантія рік», «протягом доби», «за тиждень»: one of them. «За день до походу» is no term.
@@ -92,6 +93,9 @@ _DAY = re.compile(
     rf"\b(?:(\d{{1,2}}){_RANGE})?(\d{{1,2}})\s+(?P<month>{_MONTH})\w*"
     rf"|\b(?P<month_first>jan|feb|march|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+(\d{{1,2}})\b",
     re.IGNORECASE,
+)
+_DAY_ALONE = re.compile(
+    r"(?<![\d.,])(\d{1,2})(?:-?го|-?те)?\s+числ|(?<![\d.,])(\d{1,2})-(?:го|те)\b"
 )
 _ISO_DAY = re.compile(r"\b\d{4}-(?P<month>\d\d)-(?P<day>\d\d)\b")
 _SHORT_DAY = re.compile(
@@ -132,6 +136,7 @@ _IN_WORDS = re.compile(
     rf"(?<!['\w])(?:(?:(?:{'|'.join(_TENS)})\s+)?(?:{'|'.join(_SPELLED)})|{'|'.join(_TENS)})(?!['\w])",
     re.IGNORECASE,
 )
+_AND_A_HALF = re.compile(r"\b(\d+) з половиною\b")
 _CLAUSE_ENDS = re.compile(r"[,;:]\s|\s[—–-]\s")
 
 
@@ -162,6 +167,12 @@ def bare_sums(text: str) -> set[Fact]:
 def lone_units(text: str) -> set[Fact]:
     """«Чекає тиждень» says «7 днів» without a number. Only what is known is read so freely."""
     return {(Kind.TERM, _term(Decimal(1), found)) for found in _LONE_UNIT.finditer(text)}
+
+
+def days_of_any_month(text: str) -> set[Fact]:
+    """«Треба до 12 числа»: the month goes without saying."""
+    days = {int(found[1] or found[2]) for found in _DAY_ALONE.finditer(text)}
+    return {(Kind.DAY, (day, month)) for day in days for month in range(1, 13)}
 
 
 def terms_named_by(name: str, value: str) -> set[Fact]:
@@ -197,7 +208,8 @@ def _in_digits(text: str) -> str:
 
     text = re.sub("[’ʼ]", "'", text)
     # The dot of an abbreviation does not end a sentence.
-    return _IN_WORDS.sub(value, re.sub(r"\b(тис|міс|тел)\.", r"\1", text, flags=re.IGNORECASE))
+    text = re.sub(r"\b(тис|міс|тел)\.", r"\1", text, flags=re.IGNORECASE)
+    return _AND_A_HALF.sub(r"\1,5", _IN_WORDS.sub(value, text))
 
 
 def _claims(sentence: str) -> Iterator[Claim]:
@@ -217,7 +229,9 @@ def _claims(sentence: str) -> Iterator[Claim]:
 
 
 def _money_claims(sentence: str) -> Iterator[Claim]:
-    sums = [_claim(Kind.MONEY, _sums(found), found) for found in _MONEY.finditer(sentence)]
+    found_sums = map(_without_a_name, _MONEY.finditer(sentence))
+    # Nothing to pay is a promise of its own kind, and not a sum.
+    sums = [_claim(Kind.MONEY, _sums(found), found) for found in found_sums if any(_sums(found))]
     yield from sums
     if not sums and (found := _PRICED.search(sentence)):
         price = money(found[1], bool(found[2]))
@@ -250,12 +264,17 @@ def _both(found: re.Match[str]) -> list[str]:
     return [number for number in (found[1], found[2]) if number]
 
 
+def _without_a_name(found: re.Match[str]) -> re.Match[str]:
+    """«Намет Край 2 – 4 200 грн», «комплект на 2 до 9 000 грн»: the first number is of a thing."""
+    if found[1] and money(found[1]) < money(found[2]) / 10:
+        return _MONEY.match(found.string, found.start(2)) or found
+    return found
+
+
 def _sums(found: re.Match[str]) -> list[Decimal]:
     if found[4]:
         return [money(found[4])]
-    sums = [money(number, bool(found[3])) for number in _both(found)]
-    # «Намет Край 2 – 4 200 грн» is a name and a price, not a range.
-    return sums[1:] if len(sums) == 2 and sums[0] < sums[1] / 10 else sums
+    return [money(number, bool(found[3])) for number in _both(found)]
 
 
 def _term(number: Decimal, found: re.Match[str]) -> tuple[Decimal, str, bool]:
