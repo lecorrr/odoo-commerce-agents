@@ -134,7 +134,8 @@ it goes there again.
 | 32 customers are answered at the same time, not hundreds | An answer is mostly waiting for the model. With 8 at a time, forty customers waited 9 seconds in place of 6 while the machine was idle. But the account with the model has a limit too, so it is a setting, `ANSWERS_AT_ONCE` |
 | While the assistant answers, Odoo gets the copy of a chat up to ten seconds late | Nobody waits for it then. A question goes together with its answer, and Odoo works 40% less for each customer. When a person has the chat, every message goes at once |
 | Our own loop on the model APIs, without a framework or a hosted agent | The guard, the budget and the lock of the conversation sit between the steps, and two providers stay behind one [port](src/commerce_hub/ports.py). The loop itself is [two hundred lines](src/commerce_hub/services/assistant.py) |
-| When Claude's safety classifiers decline a message, the API may ask another Claude model in the same call | A question about a gas stove or a knife is harmless here. If every model declines, the customer is offered a person |
+| With Claude the small model answers, not the strongest | Haiku 5.5 passed 192 of 198 test dialogues, and `gpt-6-luna` 191 of the same. A stronger one could win six at most, and by the tokens of that run 1,000 answers of Opus 5.6 would cost about 18 dollars in place of 50 cents: [evals/README.md](evals/README.md) |
+| When Claude's safety classifiers decline a message, the customer is offered a person | A question about a gas stove or a knife is harmless here, so it should be rare. The larger models of Claude let the API ask another one in the same call. Haiku has no such second |
 | Products are found by words, by letters and by meaning, all three joined | Codes and names need words, misspelt names need letters, and «щоб не мерзнути взимку» needs meaning |
 | Articles are found by meaning, and the best match by words is always among them | Customers do not use the words of an article, but some name a standard or a gas that only one article has. Joined as equals, the two lists lost the right section for 10 questions of 58, and this way for 4. Of 41 questions kept aside none was lost: [evals/README.md](evals/README.md) |
 | Articles are cut along their own headings | A heading is searched together with its text, so it says what customers ask. The section about cooking in a tent was missed by 3 queries of 10 while its heading was «Безпека», and by none since |
@@ -199,8 +200,9 @@ places where a real service may differ, each inside one adapter:
   person's answer after 24 hours needs the Human Agent permission, which Meta grants after a review.
 - **1C.** The exchange was played by [a script](src/sandbox/onec.py) that follows the protocol, not by
   a real 1C. Configurations differ in how they write prices and warehouses.
-- **Claude.** The adapter is tested against recorded shapes of answers, and no call has gone to it yet.
-  OpenAI has answered over 2,000 questions of invented customers: [evals/results](evals/results).
+- **Claude and OpenAI.** Claude has answered 279 questions of invented customers, and OpenAI over 2,000:
+  [evals/results](evals/results). What follows when a model declines a question, or when another Claude
+  takes over, was only played with recorded shapes of answers.
 
 [docs/GO_LIVE.md](docs/GO_LIVE.md) goes through them one by one on real accounts.
 

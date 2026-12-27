@@ -94,9 +94,10 @@ EMBEDDINGS_MODEL=text-embedding-3-large
 EMBEDDINGS_API_KEY=<the same key>
 ```
 
-For Claude two are enough, `LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY`. It has no embeddings, so the
-search then goes by words only, unless it gets them from OpenAI as above or from a small model on
-[your own machine](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
+For Claude two are enough, `LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY`, and the hub takes Claude Haiku
+5.5. Claude has no embeddings, so the search then goes by words only and finds much less. With the last
+three lines above, which is how it was measured, Haiku answers as well as `gpt-6-luna`. A small model on
+[your own machine](docs/GO_LIVE.md#9-a-model-on-your-own-machine) can stand in for those three.
 `make down` stops the shop, and `make purge` removes everything it took from the disk.
 
 ## How it is checked
@@ -109,7 +110,7 @@ search then goes by words only, unless it gets them from OpenAI as above or from
 | n8n | A real n8n 2.50 runs every workflow against the real Odoo |
 | The website | A real Chromium, as a computer and as a phone: the chat, an order, an answer from Odoo, an outage, and the rules of accessibility |
 | Telegram, Meta, Nova Poshta, Rozetka, Prom, KeyCRM and 1C | Stand-ins written from the published documentation, over real HTTP. They refuse, throttle and lose answers on purpose. **Not run on real accounts yet**: [ARCHITECTURE.md](ARCHITECTURE.md#what-is-assumed) lists what was assumed |
-| The answers | 99 questions to the search and 66 whole dialogues with a real model, `gpt-6-luna` of OpenAI. The right article reaches it for all 99. The 17 dialogues that were kept away from every change were played three times each, and 45 of the 51 ended as they should: 88%, and the true share lies between 77% and 94%. No invented price, term or promise reached a customer. In the running shop a customer waits 4.3 seconds for an answer, 1.5 of them in case they want to add something, and a thousand answers cost 28 cents. Claude has not been measured yet: [evals](evals/README.md#3-what-came-out) |
+| The answers | 99 questions to the search and 66 whole dialogues with a real model, `gpt-6-luna` of OpenAI. The right article reaches it for all 99. The 17 dialogues that were kept away from every change were played three times each, and 45 of the 51 ended as they should: 88%, and the true share lies between 77% and 94%. No invented price, term or promise reached a customer. In the running shop a customer waits 4.3 seconds for an answer, 1.5 of them in case they want to add something, and a thousand answers cost 28 cents. Claude Haiku 5.5 did as well in the same dialogues, for 50 cents: [evals](evals/README.md#3-what-came-out) |
 | Backups, upgrades and outages | Done with the running shop and timed: [backups](docs/runbooks/backup.md), [upgrades and the way back](docs/runbooks/upgrade.md), [when something is wrong](docs/runbooks/trouble.md) |
 
 How many customers it serves at once is [measured too](#how-many-customers-at-once).
@@ -181,7 +182,6 @@ removes its orders from Odoo and leaves its chats there, closed.
 
 - The first day on real accounts. [Going live](docs/GO_LIVE.md) says what each service asks for and in
   which order to connect them.
-- The evals with Claude, which need a key and a dollar.
 - Photos and voice messages. The assistant asks the customer to say it in words, and in Odoo the
   manager reads only that there was one.
 - Labels for parcels. They are printed in Nova Poshta's own account, by the number of the waybill.

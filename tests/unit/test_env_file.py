@@ -109,3 +109,16 @@ def test_every_variable_of_the_hub_is_explained() -> None:
     in_the_image = {"KNOWLEDGE_DIR"}
     wanted = {name.upper() for name in Settings.model_fields}
     assert wanted - explained == from_compose | in_the_image
+
+
+def test_a_new_env_repeats_what_the_hub_does_by_itself() -> None:
+    """Otherwise a shop would run with settings that nobody has measured."""
+    example = (ROOT / ".env.example").read_text("utf-8")
+    differing = {
+        name
+        for name, value in re.findall(r"^([A-Z_0-9]+)=(.+)$", example, re.M)
+        if (field := Settings.model_fields.get(name.lower()))
+        and str(field.default) not in ("None", value)
+    }
+    # The demo has a stand-in for the model, and pages and services of its own.
+    assert {name for name in differing if not re.search("_(URL|PAGE)$", name)} == {"LLM_PROVIDER"}

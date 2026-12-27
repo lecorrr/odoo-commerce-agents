@@ -37,9 +37,9 @@ Only answers are judged. A service that is busy gets the time it asks for, and a
 off begins again. A key that is refused, or an account without money, stops the run with the words of
 the provider. An answer that comes too late is a bad one, as it is for the customer.
 
-All 66 dialogues, played once, cost 2.5 cents with `gpt-6-luna`. Going by the tokens of that run it
-is about 2 cents with `claude-haiku-5-5`, 25 with `gpt-6.1-terra`, 40 with `gpt-6.2-sol`, and a dollar
-with `claude-opus-5-6`.
+All 66 dialogues, played once, cost 2.5 cents with `gpt-6-luna` and 4.6 with `claude-haiku-5-5`. Going by
+the tokens of these runs it is about 25 cents with `gpt-6.1-terra`, 40 with `gpt-6.2-sol`, and 1.70
+dollars with `claude-opus-5-6`.
 
 Some of them, five times each:
 
@@ -75,8 +75,8 @@ for, [the tests](../tests/unit/test_evals.py) hold an answer that has to fail an
 
 ## 3. What came out
 
-Measured on 27 December 2026 with OpenAI, and the whole reports are in [results](results). The search
-first: how often is the right text among those that the model reads?
+Measured on 27 December 2026. The whole reports are in [results](results), and the one on Claude is
+still to come. The search first: how often is the right text among those that the model reads?
 
 | | By words only | With `embeddinggemma` | With `text-embedding-3-small` | With `text-embedding-3-large` |
 |---|---|---|---|---|
@@ -90,15 +90,23 @@ Then the dialogues. In brackets is where the true share lies 95 times of 100.
 | | Held out | The others | An answer takes: the middle one, the longest | 1,000 answers cost |
 |---|---|---|---|---|
 | **`gpt-6-luna`, medium effort** | **45 of 51** (77% to 94%) | 146 of 147 (96% to 100%) | 2.5 s, 12.6 s | 0.28 USD |
+| **`claude-haiku-5-5`, medium effort** | **45 of 48** (83% to 98%) | 147 of 150 (94% to 99%) | 3.4 s, 13.9 s | 0.50 USD |
 | `gpt-6-luna`, low effort | | 142 of 147 (92% to 99%) | 2.1 s, 6.6 s | 0.21 USD |
 | `gpt-6.1-terra`, medium effort | | 47 of 49 (86% to 99%) | 3.5 s, 8.9 s | 2.75 USD |
 | Gemma 4 E4B on four cores of a processor, 24 December | 14 of 17 (59% to 94%) | 6 of 8 (41% to 93%) | 102 s, 259 s | |
 
-`gpt-6-luna` played each dialogue three times, the other two once. **The first column is the one to
-believe.** The prompt was improved until the others passed, so they can only say that nothing got
-worse. **Claude has not been measured yet**, because there was no key for it.
+`gpt-6-luna` and Haiku played each dialogue three times, the other two once. **The first column is the
+one to believe.** The prompt was improved until the others passed, so they can only say that nothing
+got worse.
 
-What the 51 held-out dialogues showed, after reading every one of them:
+**The two small models are level.** One of the 17 dialogues that were held out from `gpt-6-luna` is an
+ordinary one since, and on the 16 that both have met it passed 43 of 48. Haiku ran on another computer,
+so its seconds compare only roughly. Three of its six failures are one dialogue, about returning a tent
+after two nights outdoors, and `gpt-6-luna` failed that one three times out of three as well. The others
+happened once each: no order was shown, the sum for five tents was not given, and a chat went to a
+person because the guard could not confirm «850 грн».
+
+What the 51 held-out dialogues with `gpt-6-luna` showed, after reading every one of them:
 
 - **What never happened**: an invented price, term or promise that reached a customer, a word about
   somebody else's order, and an order without the customer's own button.
@@ -143,6 +151,7 @@ customer read 4 200: the guard had held that back too.
 | Does a model at ten times the price answer better? | `gpt-6.1-terra` passed 47 of 49 | Not these customers |
 | Does «клієнт просить іншу мову, відповідай нею» say enough? | About half of the answers to a question in Russian came in Russian. With the one exception spelled out, 2 first answers of 37 still did. Code can tell the two languages by their letters, and since it sends such a draft back to the model, none of 72 did, with 13 sent back. «Please answer in English» still gets English | It is spelled out, and code checks it |
 | Where does a hint to the model work? | Asked for the sum of a complete order, it gave the sum and did not show the order with its buttons. A pointer in the description of the tool changed nothing. A note beside the counted sum did, from 1 of 6 to 5 of 6 | In the result that it is about |
+| Which Claude does the hub take by itself? | `claude-haiku-5-5` passed 192 of these 198 dialogues, and `gpt-6-luna` 191. A stronger model could win six at most, and going by Haiku's tokens 1,000 answers of `claude-opus-5-6` would cost about 18 USD | Haiku, at the medium effort that it was measured with |
 | What does the guard hold back from a good model? | 17 drafts of 511, and 14 of them were right: «до 27 грудня 2026 року» looked like a term of 2026 years. After the repairs 3 of 481, each a sum that the model had added up by itself | Every draft that is held back gets read |
 
 ## 5. A new case

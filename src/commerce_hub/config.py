@@ -61,9 +61,9 @@ class Settings(BaseSettings):
     knowledge_dir: Path = Path("knowledge")
 
     llm_provider: Literal["claude", "openai", "scripted"] = "claude"
-    llm_model: str = "claude-opus-5-6"
+    llm_model: str = "claude-haiku-5-5"
     llm_base_url: str | None = None  # of another server with OpenAI's API, such as Ollama
-    llm_effort: Literal["none", "low", "medium", "high"] = "low"
+    llm_effort: Literal["none", "low", "medium", "high"] = "medium"
     llm_prices: str = ""
     llm_scripted_seconds: float = Field(default=0, ge=0, le=30)
     longest_answer_seconds: int = Field(default=60, ge=10, le=900)
