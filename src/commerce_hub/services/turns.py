@@ -19,6 +19,7 @@ from commerce_hub.contracts import (
     Proposal,
 )
 from commerce_hub.core import letters
+from commerce_hub.core.masking import mask
 from commerce_hub.errors import HubError, Unavailable
 from commerce_hub.ports import ChannelSender
 from commerce_hub.services.assistant import Assistant, Outcome, Question, Record, Reply
@@ -68,10 +69,13 @@ class Turns:
             async with self._typing(chat), asyncio.timeout(self._longest_answer.total_seconds()):
                 outcome = await self._assistant.answer(question, record)
         except (HubError, TimeoutError) as error:
+            late = isinstance(error, TimeoutError)
+            why = f"no answer within {self._longest_answer}" if late else str(error)
+            record.steps.append({"failed": type(error).__name__, "why": mask(why)})
             async with self._database.transaction() as tx:
                 await self._trace(tx, chat, "failed", record, started)
-            if isinstance(error, TimeoutError):
-                raise Unavailable(f"no answer within {self._longest_answer}") from error
+            if late:
+                raise Unavailable(why) from error
             raise
         async with self._database.transaction() as tx:
             result = await self._settle(tx, question, outcome)

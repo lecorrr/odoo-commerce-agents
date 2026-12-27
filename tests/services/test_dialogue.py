@@ -189,7 +189,9 @@ async def test_a_short_outage_of_the_model_is_not_noticed(house: House) -> None:
     house.model.says("Вітаю!")
     await house.ask("Привіт")
     assert house.sender.texts[1:] == ["Вітаю!"]
-    assert [trace["outcome"] for trace in await house.traces()] == ["failed", "replied"]
+    failed, replied = await house.traces()
+    assert (failed["outcome"], replied["outcome"]) == ("failed", "replied")
+    assert failed["steps"] == [{"failed": "Unavailable", "why": "529"}]
 
 
 async def test_a_long_outage_of_the_model_calls_a_person(house: House) -> None:
@@ -201,6 +203,15 @@ async def test_a_long_outage_of_the_model_calls_a_person(house: House) -> None:
         HandoffReason.ASSISTANT_FAILED,
     )
     assert [notice[0] for notice in house.notifier.notices] == ["assistant_silent"]
+
+
+async def test_a_model_that_is_too_slow_calls_a_person_too(house: House) -> None:
+    limit = {"longest_answer": timedelta(seconds=0.05)}
+    house.build(model=ScriptedModel(seconds_per_step=60), rules=limit)
+    await house.ask("Привіт")
+    assert (await house.chat()).handoff_reason is HandoffReason.ASSISTANT_FAILED
+    late = {"failed": "TimeoutError", "why": "no answer within 0:00:00.050000"}
+    assert [trace["steps"][-1] for trace in await house.traces()] == [late, late]
 
 
 async def test_no_more_customers_are_answered_at_once_than_the_model_takes(house: House) -> None:
