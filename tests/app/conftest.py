@@ -1,7 +1,6 @@
 """The settings of a whole shop, with a stub in place of every system outside."""
 
 import os
-from collections.abc import Iterator
 
 import pytest
 
@@ -9,14 +8,6 @@ from commerce_hub.config import Settings
 from tests.http_stub import HttpStub
 
 SECRET = "not-a-real-secret-only-for-the-tests-of-the-hub"
-
-
-@pytest.fixture
-def stub() -> Iterator[HttpStub]:
-    server = HttpStub()
-    server.start()
-    yield server
-    server.stop()
 
 
 @pytest.fixture

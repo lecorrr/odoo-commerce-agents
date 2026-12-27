@@ -15,11 +15,21 @@ from commerce_hub.store.database import Database
 from evals.database import temporary_database
 from tests.clock import Clock
 from tests.house import House
+from tests.http_stub import HttpStub
 
 TABLES = (
     "conversations, messages, inbound_events, jobs, proposals, turns, products, articles,"
     " article_sections, cursors, exchange_files, exchange_chunks"
 )
+
+
+@pytest.fixture
+def stub() -> Iterator[HttpStub]:
+    server = HttpStub()
+    server.start()
+    yield server
+    server.stop()
+    assert server.unused == 0, "less was asked for than the test prepared"
 
 
 @pytest.fixture
