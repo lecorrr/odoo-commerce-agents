@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.2 (2026-12-28)
+
+- With `LLM_PROVIDER=claude` the hub takes Claude Haiku 5.5 at medium effort, the pair that was measured:
+  192 of 198 dialogues ended as they should, and `gpt-6-luna` managed 191 of the same. A thousand
+  answers cost 50 cents: [the evals](evals/README.md#3-what-came-out). It used to be Claude Opus 5.6 at
+  low effort, for about 35 times the price, and nobody had measured that. `LLM_MODEL=claude-opus-5-6`
+  brings it back.
+- **An `.env` that is there already keeps its `LLM_EFFORT=low`.** Write `medium` into it, also for
+  `gpt-6-luna`.
+- Claude works without a setting of its own for an organization with zero data retention. Haiku does not
+  need the 30 days that Opus 5.6 asks for.
+- The budget of a day counts a request to Haiku with more than 100,000 tokens at its real price, which is
+  five times the usual one. No ordinary chat gets that long.
+
 ## 0.3.1 (2026-12-27)
 
 Found before the first paid call to Claude: every request was held against its documentation, and a whole
