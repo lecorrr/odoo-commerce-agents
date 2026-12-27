@@ -20,8 +20,9 @@ from commerce_hub.core.claims import (
     Fact,
     Kind,
     Sentence,
+    around,
     bare_sums,
-    clause_around,
+    clause_of,
     days_of_any_month,
     lone_units,
     money,
@@ -37,18 +38,38 @@ _EXCHANGE = r"поверн|обмін|возврат|верн[её]|обмен|r
 _WARRANTY = r"гарант|ремонт|лагод|дефект|warrant|guarant|repair"
 # What the shop owes the customer. Such a term has to come from the shop itself.
 _DUTY = re.compile(
-    rf"{_DELIVERY}|{_STORAGE}|{_EXCHANGE}|{_WARRANTY}|\bвід дня\b|приїде|прибуде|отримаєте",
+    rf"{_DELIVERY}|{_STORAGE}|{_EXCHANGE}|{_WARRANTY}|\bвід дня\b|приїде|прибуде|отримаєте"
+    r"|відкла[дс]|резерв",
     re.IGNORECASE,
 )
 # «Ні, знижки 50% немає»: a refusal repeats the words of the customer.
 _DENIAL = re.compile(r"\b(?:не|ні|немає|нема|нет|not?)\b", re.IGNORECASE)
+# «Не можу гарантувати, що привеземо до 12 січня»: this refusal reaches over its comma.
+_CANNOT_SAY = re.compile(
+    r"\bне (?:знаю|гарантую|обіцяю|(?:можу|можемо)\b[^,.!?\n]{0,12}\b(?:гарант|обіця|сказа|підтв))"
+    r"[^,.!?\n]{0,25}, (?:що|чи)\b[^,;:.!?\n]*$",
+    re.IGNORECASE,
+)
+_IF = re.compile(r"\b(?:чи|якщо|если|if|whether)\b", re.IGNORECASE)
+_TRIP = re.compile(r"\b(?:похід|поход|маршрут|подорож|мандр|trip|hike)", re.IGNORECASE)
 _BUDGET = re.compile(
-    r"\b(?:до|меж\w+|бюджет\w*|ліміт\w*|вкла[дс]\w*|ваш(?:і|их)|понад|дешевш\w*|дорожч\w*"
-    r"|менш\w*|більш\w*|under|up to|within|limit of|budget of)\b[^\d]{0,12}$",
+    r"\b(?:до|меж\w+|бюджет\w*|ліміт\w*|вкла[дс]\w*|ваш(?:і|их)|понад|перевищ\w*|дешевш\w*"
+    r"|дорожч\w*|менш\w*|більш\w*|under|up to|within|limit of|budget of)\b[^\d]{0,12}$",
     re.IGNORECASE,
 )
 # «Знизимо ціну до 3 000 грн» is no budget.
-_BARGAIN = re.compile(r"\b(?:зниз|знижу|зменш|скин|уступ|поступ|lower|reduc)", re.IGNORECASE)
+_BARGAIN = re.compile(r"\b(?:зни[жз]|зменш|скин|уступ|поступ|lower|reduc)", re.IGNORECASE)
+# How a sum and a budget are said to differ: the words before the difference, and those after it.
+# «Для вашого бюджету зробимо на 850 грн дешевше» would be a discount.
+_APART_BEFORE = re.compile(
+    r"\b(?:перевищ\w*|(?:за)?лиш(?:иться|ається)|бракує|вистач(?:ає|ить))\b[^\d,;:.!?\n]{0,20}$",
+    re.IGNORECASE,
+)
+_APART_AFTER = re.compile(
+    r"\s*(?:(?:(?:більше|менше|дорожче|дешевше),? (?:за|ніж|від)|понад)\b"
+    r"[^\d,.!?\n]{1,15}\b(?:бюджет|ліміт)|(?:за)?лиш(?:иться|ається)\b)",
+    re.IGNORECASE,
+)
 _BETWEEN = re.compile(r"\b(?:від|між|от|from|between)\s*$", re.IGNORECASE)
 
 _FREE = re.compile(
@@ -67,6 +88,7 @@ _DAY_RULE = re.compile(r"\b(?:того|цього|наступного)\b[^.!?\n
 _ORDER_DONE = re.compile(
     r"(?:замовлення|заказ\w*)(?!,\s+(?:оформлен|підтверджен|прийнят|відправлен)[еі]\b)[^.!?\n]{0,40}"
     r"\b(?:оформлен|прийнят|створен|підтверджен|відправлен|принят|создан|подтвержд[её]н|отправлен)"
+    r"(?!н[яюі]|т[яюі]|и[еяю]|ь)"  # «чекає підтвердження» is not «підтверджене»
     r"|\b(?:оформи|створи|прийня|відправи|принял|создал)(?:в|ла|ли|а|и)?\b[^.!?\n]{0,30}"
     r"(?:замовлення|заказ)"
     r"|\border\b[^.!?\n]{0,20}\b(?:placed|confirmed|accepted|shipped|sent)\b",
@@ -74,7 +96,8 @@ _ORDER_DONE = re.compile(
 )
 # «Телефон, на який замовлення оформлено», «буде створено, коли натиснете»: nothing is claimed.
 _NOT_DONE_YET = re.compile(
-    r"\b(?:щоб|якщо|коли|буде|чи|на як\w+|де|если|когда|чтобы|if|when|will|once)\b", re.IGNORECASE
+    r"\b(?:щоб|якщо|коли|буде|чи|на як\w+|з якого|де|если|когда|чтобы|if|when|will|once)\b",
+    re.IGNORECASE,
 )
 # «Хочете, щоб я покликав менеджера?» only offers it.
 _HANDED_OVER = re.compile(
@@ -184,20 +207,23 @@ class Evidence:
         if claim.kind is Kind.NAME:
             return any(squeezed(claim.words) in text for text in self._names)
         ours = bool(_DUTY.search(sentence.text))
-        may_repeat = self._may_repeat(claim, ours)
+        before, after = claim.around
+        may_repeat = bool(_CANNOT_SAY.search(before)) or self._may_repeat(claim, ours)
         if may_repeat and claim.facts <= self._customer:
             return True
         if claim.kind is Kind.MONEY and self._is_price_of_another(claim, sentence.text):
             return False
         if claim.facts <= self._shop:
             return True
-        if claim.kind is Kind.TERM and not ours and claim.numbers <= self._numbers:
+        # «Для походу на 1-2 дні чи на довше?»
+        is_asked = after.endswith("?") and bool(_TRIP.search(sentence.text))
+        if claim.kind is Kind.TERM and not ours and (is_asked or claim.numbers <= self._numbers):
             return True  # advice, such as how long a gas cartridge lasts
         return may_repeat and claim.facts <= self._shop | self._customer
 
     def _is_price_of_another(self, claim: Claim, sentence: str) -> bool:
         """A product is named beside the sum, and it is the price of none in the sentence."""
-        beside = sentence.partition(claim.words)[0] + claim.clause[1]
+        beside = claim.around[0] + claim.clause[1]
         named = self._named_in(sentence)
         return bool(self._named_in(beside)) and any(
             isinstance(amount, Decimal)
@@ -228,9 +254,26 @@ class Evidence:
                 return not ours
             case Kind.DAY:
                 # Their day may be compared with a forecast, once there is one.
-                return not ours or any(kind is Kind.DAY for kind, _ in self._shop)
+                is_open = not ours or bool(_IF.search(before))
+                return is_open or any(kind is Kind.DAY for kind, _ in self._shop)
             case _:
                 return False
+
+    def allows_difference(self, claim: Claim, sums: Iterable[Decimal]) -> bool:
+        """«Разом 9 850 грн, це на 850 грн більше за ваш бюджет»: no tool knows the budget, so it
+        is subtracted here.
+        """
+        before, after = claim.around
+        is_said = _APART_BEFORE.search(before) or _APART_AFTER.match(after)
+        amounts = _amounts(claim)
+        if not is_said or _BARGAIN.search(before) or len(amounts) != 1:
+            return False
+        return any(
+            (Kind.MONEY, budget) in self._customer
+            for total in sums
+            if total != amounts[0]
+            for budget in (total - amounts[0], total + amounts[0])
+        )
 
     def allows_free(self, sentence: str, sums: Iterable[Decimal]) -> bool:
         things, conditions = _subjects(sentence)
@@ -257,7 +300,10 @@ def unsupported(reply: str, evidence: Evidence) -> list[str]:
     found: list[str] = []
     for sentence in sentences:
         found += [
-            claim.words for claim in sentence.claims if not evidence.confirms(claim, sentence)
+            claim.words
+            for claim in sentence.claims
+            if not evidence.confirms(claim, sentence)
+            and not evidence.allows_difference(claim, sums)
         ]
         found += _untrue_promises(sentence.text, evidence, reply, sums)
     return list(dict.fromkeys(found))
@@ -285,7 +331,7 @@ def _untrue_promises(
 
 
 def _denied(found: re.Match[str]) -> bool:
-    return any(map(_DENIAL.search, clause_around(found)))
+    return any(map(_DENIAL.search, clause_of(*around(found))))
 
 
 def _subjects(text: str) -> tuple[frozenset[str], frozenset[str]]:
@@ -298,11 +344,13 @@ def _subjects(text: str) -> tuple[frozenset[str], frozenset[str]]:
 
 def _sums(sentences: Iterable[Sentence]) -> list[Decimal]:
     return [
-        value
-        for sentence in sentences
-        for claim in sentence.claims
-        for kind, value in claim.facts
-        if kind is Kind.MONEY and isinstance(value, Decimal)
+        amount for sentence in sentences for claim in sentence.claims for amount in _amounts(claim)
+    ]
+
+
+def _amounts(claim: Claim) -> list[Decimal]:
+    return [
+        value for kind, value in claim.facts if kind is Kind.MONEY and isinstance(value, Decimal)
     ]
 
 

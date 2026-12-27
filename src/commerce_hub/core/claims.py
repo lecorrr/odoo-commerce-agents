@@ -30,8 +30,12 @@ class Claim:
     kind: Kind
     facts: frozenset[Fact]
     words: str  # as they stand in the text
-    clause: tuple[str, str] = ("", "")  # what stands before it and after it
+    around: tuple[str, str] = ("", "")  # the sentence before them and after them
     numbers: frozenset[Decimal] = frozenset()  # of a term, without its unit
+
+    @property
+    def clause(self) -> tuple[str, str]:
+        return clause_of(*self.around)
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,11 +193,14 @@ def money(number: str, thousands: bool = False) -> Decimal:
     return _decimal(re.sub(r"[.,](?=\d{3}(?!\d))", "", number)) * (1000 if thousands else 1)
 
 
-def clause_around(found: re.Match[str]) -> tuple[str, str]:
-    """What stands before it and after it, as far as the next comma or dash."""
-    text = found.string
-    before = _CLAUSE_ENDS.split(text[: found.start()])[-1]
-    return before, _CLAUSE_ENDS.split(text[found.end() :], maxsplit=1)[0]
+def around(found: re.Match[str]) -> tuple[str, str]:
+    """The text before it and after it."""
+    return found.string[: found.start()], found.string[found.end() :]
+
+
+def clause_of(before: str, after: str) -> tuple[str, str]:
+    """Of the same, what is not cut off by a comma or a dash."""
+    return _CLAUSE_ENDS.split(before)[-1], _CLAUSE_ENDS.split(after, maxsplit=1)[0]
 
 
 def squeezed(text: str) -> str:
@@ -251,7 +258,7 @@ def _day_claims(sentence: str) -> Iterator[Claim]:
 
 def _claim(kind: Kind, values: Iterable[Hashable], found: re.Match[str]) -> Claim:
     facts = frozenset((kind, value) for value in values)
-    return Claim(kind, facts, found.group().strip(), clause_around(found))
+    return Claim(kind, facts, found.group().strip(), around(found))
 
 
 def _term_claim(numbers: Sequence[Decimal], found: re.Match[str]) -> Claim:
