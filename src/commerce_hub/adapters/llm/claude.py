@@ -192,6 +192,9 @@ def _our_errors() -> Iterator[None]:
         if error.status_code in {408, 409, 429, 529} and not spent:
             raise Unavailable(said, _seconds(error.response.headers)) from error
         raise Refused(said) from error
+    except anthropic.AnthropicError as error:
+        # The sign-in of `ant auth login` has run out, or its file is broken.
+        raise Refused(f"Claude: {error}") from error
 
 
 def _seconds(headers: Any) -> float | None:

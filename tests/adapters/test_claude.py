@@ -215,3 +215,15 @@ async def test_no_connection_is_trouble_that_passes() -> None:
     with pytest.raises(Unavailable, match="APIConnectionError"):
         await ClaudeModel(client, "claude-opus-5-6", FREE).start("", HISTORY, []).next()
     await client.close()
+
+
+async def test_a_sign_in_that_has_run_out_is_trouble_that_stays() -> None:
+    def renewed(*, force_refresh: bool = False) -> anthropic.AccessToken:
+        raise anthropic.WorkloadIdentityError("re-run `ant auth login`")
+
+    async with anthropic.AsyncAnthropic(
+        credentials=renewed, base_url="http://127.0.0.1:9"
+    ) as client:
+        model = ClaudeModel(client, "claude-opus-5-6", FREE)
+        with pytest.raises(Refused, match="re-run `ant auth login`"):
+            await model.check()
