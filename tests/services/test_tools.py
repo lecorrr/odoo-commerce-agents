@@ -77,6 +77,7 @@ async def test_a_sum_is_counted_by_code(house: House) -> None:
     assert [line["total"] for line in order["lines"]] == ["8 400 грн", "448,50 грн"]
     assert order["goods_total"] == "8 848,50 грн"
     assert "delivery" not in order
+    assert "search_knowledge" in order["note"]
 
 
 async def test_a_sum_with_delivery(house: House) -> None:

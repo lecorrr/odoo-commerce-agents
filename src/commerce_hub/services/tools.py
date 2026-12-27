@@ -268,6 +268,11 @@ class Tools:
             price = Decimal(0) if quote.paid_by_shop else quote.price
             if quote.available and price is not None:
                 result["total_with_delivery"] = _money(total + price)
+        else:
+            result["note"] = (
+                "Доставки тут немає. Питають і про неї, а міста ще не назвали: "
+                "умови є у статтях, виклич search_knowledge."
+            )
         return result
 
     async def _find_branch(self, wanted: FindBranch, desktop: Desktop) -> Any:
