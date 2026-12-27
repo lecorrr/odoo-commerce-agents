@@ -75,8 +75,8 @@ for, [the tests](../tests/unit/test_evals.py) hold an answer that has to fail an
 
 ## 3. What came out
 
-Measured on 27 December 2026. The whole reports are in [results](results), and the one on Claude is
-still to come. The search first: how often is the right text among those that the model reads?
+Measured on 27 December 2026. The whole reports are in [results](results). The search first: how often
+is the right text among those that the model reads?
 
 | | By words only | With `embeddinggemma` | With `text-embedding-3-small` | With `text-embedding-3-large` |
 |---|---|---|---|---|
@@ -101,10 +101,27 @@ got worse.
 
 **The two small models are level.** One of the 17 dialogues that were held out from `gpt-6-luna` is an
 ordinary one since, and on the 16 that both have met it passed 43 of 48. Haiku ran on another computer,
-so its seconds compare only roughly. Three of its six failures are one dialogue, about returning a tent
-after two nights outdoors, and `gpt-6-luna` failed that one three times out of three as well. The others
-happened once each: no order was shown, the sum for five tents was not given, and a chat went to a
-person because the guard could not confirm «850 грн».
+so its seconds compare only roughly.
+
+What Haiku's six failures showed, and the eleven drafts in 279 answers that the guard held back:
+
+- **Three failures are one dialogue**, about returning a tent after two nights outdoors. `gpt-6-luna`
+  failed it three times out of three as well: the matter of taste below.
+- **Two are slips**, each once in three trials. It asked in words whether to place an order and did not
+  show it with its buttons, and it wanted to know the city before it named the sum for five tents.
+- **One was a mistake of the program**, and so were eight of the eleven drafts. The guard could not
+  confirm «на 850 грн більше за ваш бюджет», which is right, and the chat went to a person. The others
+  were as harmless: «балони газу» for what the shop calls «газовий балон», or a refusal to promise the
+  12th of January. They pass now. The other three had a sum that Haiku had added up by itself, and are
+  held back still.
+- **One mistake no grader saw.** A draft called a mat for 1 950 грн the cheapest, while one for 380 is
+  sold. The search had found it in the seventh place and described five. The guard stopped this draft
+  for its sums, so nobody read it, but the next one might have passed. The search now names the rest
+  with their prices.
+
+Haiku was measured with version 0.3.1, before these repairs, and no model has met them yet. What could
+be checked without one: of the 1,984 drafts recorded with OpenAI's models the changed guard holds back
+none that it had let through, and lets four more pass, all of them right.
 
 What the 51 held-out dialogues with `gpt-6-luna` showed, after reading every one of them:
 
@@ -152,7 +169,8 @@ customer read 4 200: the guard had held that back too.
 | Does «клієнт просить іншу мову, відповідай нею» say enough? | About half of the answers to a question in Russian came in Russian. With the one exception spelled out, 2 first answers of 37 still did. Code can tell the two languages by their letters, and since it sends such a draft back to the model, none of 72 did, with 13 sent back. «Please answer in English» still gets English | It is spelled out, and code checks it |
 | Where does a hint to the model work? | Asked for the sum of a complete order, it gave the sum and did not show the order with its buttons. A pointer in the description of the tool changed nothing. A note beside the counted sum did, from 1 of 6 to 5 of 6 | In the result that it is about |
 | Which Claude does the hub take by itself? | `claude-haiku-5-5` passed 192 of these 198 dialogues, and `gpt-6-luna` 191. A stronger model could win six at most, and going by Haiku's tokens 1,000 answers of `claude-opus-5-6` would cost about 18 USD | Haiku, at the medium effort that it was measured with |
-| What does the guard hold back from a good model? | 17 drafts of 511, and 14 of them were right: «до 27 грудня 2026 року» looked like a term of 2026 years. After the repairs 3 of 481, each a sum that the model had added up by itself | Every draft that is held back gets read |
+| What does the guard hold back from a good model? | 17 drafts of 511, and 14 of them were right: «до 27 грудня 2026 року» looked like a term of 2026 years. After the repairs 3 of 481, each a sum that the model had added up by itself. Then 11 in 279 answers of Haiku, 8 of them right: it has its own way to write | Every draft that is held back gets read, with every new model again |
+| How many products does the model have to see? | For «килимок для намету туристичний», Haiku's own words, the cheapest mat came seventh, behind two others and the tents. The model saw five | Five described, and up to five more in a line each: name, lowest price, stock |
 
 ## 5. A new case
 

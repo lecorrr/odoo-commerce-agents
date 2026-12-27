@@ -13,6 +13,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
+from commerce_hub.config import Settings
 from commerce_hub.contracts import (
     Author,
     Branch,
@@ -324,6 +325,12 @@ def test_the_questions_name_sections_and_products_that_exist() -> None:
     asked = questions()
     assert {name for one in asked.article for name in one.answer} <= sections
     assert {name for one in asked.product for name in one.answer} <= skus
+
+
+def test_the_model_that_the_hub_takes_by_itself_was_measured() -> None:
+    model, effort = (Settings.model_fields[name].default for name in ("llm_model", "llm_effort"))
+    report = (ROOT / "evals" / "results" / f"{model}.md").read_text(encoding="utf-8")
+    assert f"- model: {model}\n- effort: {effort}\n" in report
 
 
 def test_no_dialogue_is_quoted_in_the_prompt() -> None:
