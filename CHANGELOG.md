@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1 (2026-12-27)
+
+Found before the first paid call to Claude: every request was held against its documentation, and a whole
+run was rehearsed with a stand-in for its API.
+
+- With Claude, an answer with nothing in it no longer ends the conversation. It went into the history as
+  an empty message, which the API refuses. The same is fixed for OpenAI, where it takes an answer that
+  has reasoning and no text.
+- When another Claude model takes over in the middle of an answer, the calls that the first one had begun
+  are no longer carried out. One of them could hand a customer to a person for no reason.
+- Evals: when the sign-in of `ant auth login` has run out, the run stops and says so. Every dialogue
+  used to count as a wrong answer.
+- Evals: a run goes on after a power cut, also when the cut left half a line in its file.
+
 ## 0.3.0 (2026-12-27)
 
 - The answers are measured with a real model now, `gpt-6-luna` of OpenAI. Of the dialogues that were kept
