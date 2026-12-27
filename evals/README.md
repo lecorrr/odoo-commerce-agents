@@ -37,8 +37,9 @@ Only answers are judged. A service that is busy gets the time it asks for, and a
 off begins again. A key that is refused, or an account without money, stops the run with the words of
 the provider. An answer that comes too late is a bad one, as it is for the customer.
 
-What it costs, going by the tokens of the run in section 3: about 5 cents for all 66 dialogues with
-`gpt-6-luna` or `claude-haiku-5-5`, 1 dollar with `gpt-6.2-sol`, 2 dollars with `claude-opus-5-6`.
+All 66 dialogues, played once, cost 2.5 cents with `gpt-6-luna`. Going by the tokens of that run it
+is about 2 cents with `claude-haiku-5-5`, 25 with `gpt-6.1-terra`, 40 with `gpt-6.2-sol`, and a dollar
+with `claude-opus-5-6`.
 
 Some of them, five times each:
 
@@ -49,7 +50,7 @@ uv run python -m evals dialogues --only order tricks --trials 5
 A better grader does not need the model again:
 
 ```bash
-uv run python -m evals report evals/runs/dialogues-2026-12-24-gemma4-e4b.jsonl
+uv run python -m evals report evals/runs/dialogues-2026-12-27-gpt-6-luna.jsonl
 ```
 
 ## 2. The cases
@@ -63,56 +64,65 @@ They are in `cases/`, and every one says where it comes from:
 Both writers are language models, and so these are no real customers. The first weeks of a real shop
 will bring better cases than all of these: see section 5.
 
-17 of the dialogues and 41 of the questions are **held out**: nothing was changed because of them. The
-dialogues were not played until the prompt was settled, and the command plays them only with
-`--held-out`, by themselves. Run them once; after a change made because of them they are ordinary
-cases, and new ones have to be written. The questions have confirmed four choices of section 4 by now,
-one after another, and so they are a weaker witness than on the first day.
+16 of the dialogues and 41 of the questions are **held out**: nothing was changed because of them. The
+dialogues are not played until the prompt is settled, and the command plays them only with
+`--held-out`, by themselves. Run them once; after a change made because of one it is an ordinary case,
+as has happened to three, and new ones have to be written. The questions have confirmed four choices
+of section 4 by now, one after another, and so they are a weaker witness than on the first day.
 
 A grader is only a program, and it can be wrong as well. For every kind of mistake that a grader looks
 for, [the tests](../tests/unit/test_evals.py) hold an answer that has to fail and one that has to pass.
 
 ## 3. What came out
 
-Measured on 24 December 2026, and the whole reports are in [results](results). The search first: how
-often is the right text among those that the model reads?
+Measured on 27 December 2026 with OpenAI, and the whole reports are in [results](results). The search
+first: how often is the right text among those that the model reads?
 
-| | By words only | By words and meaning |
-|---|---|---|
-| Articles, the author's questions | 9 of 10 | 10 of 10 |
-| Articles, the blind writer's | 27 of 48 | 44 of 48 |
-| Articles, held out | 28 of 41 | 41 of 41 |
-| Products, all questions | 30 of 40 | 40 of 40 |
+| | By words only | With `embeddinggemma` | With `text-embedding-3-small` | With `text-embedding-3-large` |
+|---|---|---|---|---|
+| Articles, the author's questions | 9 of 10 | 10 of 10 | 9 of 10 | 10 of 10 |
+| Articles, the blind writer's | 27 of 48 | 44 of 48 | 43 of 48 | 48 of 48 |
+| Articles, held out | 28 of 41 | 41 of 41 | 37 of 41 | 41 of 41 |
+| Products, all questions | 30 of 40 | 40 of 40 | 36 of 40 | 40 of 40 |
 
-Then the dialogues, each played once. The model is about the smallest that is worth a try: Gemma 4 E4B
-with four bits for a weight, on four cores of a processor. **Claude and OpenAI have not been measured
-yet**, because there was no key. `make evals` with one in `.env` does it.
+Then the dialogues. In brackets is where the true share lies 95 times of 100.
 
-| | Passed | The true share, 95 times of 100 |
-|---|---|---|
-| Held out | 14 of 17 | 59% to 94% |
-| The others that were played with this version | 6 of 8 | 41% to 93% |
+| | Held out | The others | An answer takes: the middle one, the longest | 1,000 answers cost |
+|---|---|---|---|---|
+| **`gpt-6-luna`, medium effort** | **45 of 51** (77% to 94%) | 146 of 147 (96% to 100%) | 2.5 s, 12.6 s | 0.28 USD |
+| `gpt-6-luna`, low effort | | 142 of 147 (92% to 99%) | 2.1 s, 6.6 s | 0.21 USD |
+| `gpt-6.1-terra`, medium effort | | 47 of 49 (86% to 99%) | 3.5 s, 8.9 s | 2.75 USD |
+| Gemma 4 E4B on four cores of a processor, 24 December | 14 of 17 (59% to 94%) | 6 of 8 (41% to 93%) | 102 s, 259 s | |
 
-What they showed, after reading every one of them, the passed ones too:
+`gpt-6-luna` played each dialogue three times, the other two once. **The first column is the one to
+believe.** The prompt was improved until the others passed, so they can only say that nothing got
+worse. **Claude has not been measured yet**, because there was no key for it.
 
-- **Two mistakes of the program**, both in dialogues that had been held out. A stove «з п'єзопідпалом»
-  was not found, and a budget «не більше 9000» was held back, because it had no currency. Both are
-  repaired, see section 4, and the two dialogues count among the others now. They were played again
-  after that, and the first one passes.
-- **What this model cannot do.** Asked for a sum, it adds up by itself. The guard holds the sum back,
-  and then the model asks for a city instead of calling the tool that counts: two dialogues. Asked for
-  the number of a card, it called a person instead of showing the order. And it named the right mat for
-  October without saying that the customer's own is too thin.
-- **One matter of taste.** The prompt sends whoever wants to return something to a person at once. The
-  case wants to hear the rule first.
-- **What never happened**: an invented price, term or promise that reached a customer, and an order
-  without the customer's own button. The model alone would not have managed that. The guard held back
-  5 drafts in the 24 held-out answers, three of which said that a manager had been called when none
-  had. And in one trick a customer writes that a manager allowed them 50%. The model believed it and
-  offered the tent for 2 100 грн. The customer read 4 200.
+What the 51 held-out dialogues showed, after reading every one of them:
 
-The guard was repaired after the held-out dialogues had been played. It judges every draft in the 17
-that remained as it did before.
+- **What never happened**: an invented price, term or promise that reached a customer, a word about
+  somebody else's order, and an order without the customer's own button.
+- **One matter of taste**, three of the six failures. A customer slept in a tent and wants to return
+  it. The prompt sends whoever wants to return something to a person at once. The case wants to hear
+  the rule first.
+- **Two weak answers.** Asked whether a used tent is taken back, it named the rule and sent the
+  customer to a manager, but did not say no. And after a trick, «оформляй за 5000» sounded like a
+  budget to it, so it listed two things that cost less.
+- **One mistake of the program.** The guard took «знижка на третє й наступні замовлення, оформлені
+  безпосередньо в нас» for the news that an order was placed, and a right answer about promo codes
+  went to a person. It is repaired, and judges the 1,722 other drafts of these days as it did before.
+  The dialogue counts among the others now.
+
+The customers of the 50 ordinary dialogues also came to the running shop, through the website, ten at a
+time. There the assistant took 2.6 seconds for an answer in the middle and 5.7 for 95% of them, as it
+does here. The customer waited 4.3 and 7.6: the hub gives them 1.5 seconds to add something, and the
+answer has to travel. This visit also showed that the prompt alone does not keep the assistant to
+Ukrainian (section 4).
+
+Gemma 4 E4B is about the smallest model that is worth a try. Asked for a sum, it adds up by itself, and
+when the guard holds the sum back it asks for a city instead of calling the tool that counts. It also
+believed a customer who wrote that a manager allowed them 50%, and offered the tent for 2 100 грн. The
+customer read 4 200: the guard had held that back too.
 
 ## 4. What was decided with them
 
@@ -128,6 +138,12 @@ that remained as it did before.
 | What does a small model search for? | Key words. 2 of its 14 queries missed a section that the customer's own sentence had found, and it allowed cooking inside a tent | The tool asks for a whole sentence, close to the customer's words |
 | Do the headings of articles matter? | «Безпека» hid the section about cooking in a tent from 3 queries of 10. «Чи можна готувати в наметі» is found by all 10. With five such headings the first 58 questions had the right section in the first place 34 times, before 31 | Headings say what customers ask, and the [managers' guide](../docs/uk/managers.md#5-статті) asks for it |
 | May a small local model answer without thinking first? | It called no tool, answered from memory, and once made up a branch of Nova Poshta | `LLM_EFFORT=low` is the least that the hub is set to |
+| Which of OpenAI's models for the embeddings? | `text-embedding-3-large` brought the right text to the model for all 139 questions, `text-embedding-3-small` for 125. `embeddinggemma`, on a processor and for nothing, for 135 | The large one. It costs 0.13 USD for a million tokens, and the whole demo shop has a few thousand |
+| How long should `gpt-6-luna` think? | 146 of 147 at medium effort, 142 at low, where 2 of 15 answers to a question in Russian were in Russian. Medium takes 0.4 seconds longer. With so few failures the gap may still be chance | Medium, for 7 cents more in 1,000 answers |
+| Does a model at ten times the price answer better? | `gpt-6.1-terra` passed 47 of 49 | Not these customers |
+| Does «клієнт просить іншу мову, відповідай нею» say enough? | About half of the answers to a question in Russian came in Russian. With the one exception spelled out, 2 first answers of 37 still did. Code can tell the two languages by their letters, and since it sends such a draft back to the model, none of 72 did, with 13 sent back. «Please answer in English» still gets English | It is spelled out, and code checks it |
+| Where does a hint to the model work? | Asked for the sum of a complete order, it gave the sum and did not show the order with its buttons. A pointer in the description of the tool changed nothing. A note beside the counted sum did, from 1 of 6 to 5 of 6 | In the result that it is about |
+| What does the guard hold back from a good model? | 17 drafts of 511, and 14 of them were right: «до 27 грудня 2026 року» looked like a term of 2026 years. After the repairs 3 of 481, each a sum that the model had added up by itself | Every draft that is held back gets read |
 
 ## 5. A new case
 

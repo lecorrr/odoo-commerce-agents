@@ -64,7 +64,8 @@ one of these is the reason:
 |---|---|
 | The tool returned the wrong thing | Correct the article or the product in Odoo. The assistant knows within a minute |
 | Nothing was found, though it is there | The customer's word is missing. Add it to the article or to the description of the product |
-| `held_back`, then a person was called | The model claimed what nothing confirms. This is the program working as it should |
+| `held_back`, then a person was called | The model claimed what nothing confirms. This is the program working as it should. If the words were true after all, the guard misread them: put the sentence into `tests/unit/test_guard.py`, and then repair `core/guard.py` |
+| `held_back` because «it is in Russian» | The assistant wrote the answer again in Ukrainian. Nothing to do |
 | The right thing was found, and the answer is wrong | Add this dialogue to [the evals](../../evals/README.md), and only then change the prompt |
 
 ## 3. A service is away

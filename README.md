@@ -46,8 +46,7 @@ flowchart LR
 | Odoo, the model or a messenger is away | Work waits in a queue and goes on by itself. Customers still get answers about delivery or returns, and questions that need the missing part go to a person |
 | The shop has KeyCRM and no Odoo | The same assistant takes products, prices and stock from there, and leaves orders and cards for the managers |
 
-A customer chooses a tent on the website and orders it. The answers are those of a small model that
-ran on a processor without a graphics card:
+A customer chooses a tent on the website and orders it. The answers are those of `gpt-6-luna`:
 
 ![The website with the chat: a question about a tent, the answer, and the order with two buttons](docs/images/chat.png)
 
@@ -81,16 +80,23 @@ A way through all of it:
 `make demo-keycrm` turns it into a shop that has KeyCRM and no Odoo: orders appear on the page of the
 sandbox, and so does a card for each customer who wants a person. `make demo` turns it back.
 
-Without a key the answers come from a stand-in that knows a few phrases and understands nothing. For
-Claude put two lines into `.env` and run `make up`:
+Without a key the answers come from a stand-in that knows a few phrases and understands nothing. For a
+real model change these lines in `.env` and run `make up`. With exactly these settings the answers were
+[measured](evals/README.md#3-what-came-out):
 
 ```
-LLM_PROVIDER=claude
-ANTHROPIC_API_KEY=...
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-6-luna
+LLM_EFFORT=medium
+OPENAI_API_KEY=<your key>
+EMBEDDINGS_BASE_URL=https://api.openai.com/v1
+EMBEDDINGS_MODEL=text-embedding-3-large
+EMBEDDINGS_API_KEY=<the same key>
 ```
 
-The search then goes by words only. For the search by meaning, for OpenAI or for a model on your own
-machine see [GO_LIVE.md](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
+For Claude two are enough, `LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY`. It has no embeddings, so the
+search then goes by words only, unless it gets them from OpenAI as above or from a small model on
+[your own machine](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
 `make down` stops the shop, and `make purge` removes everything it took from the disk.
 
 ## How it is checked
@@ -98,12 +104,12 @@ machine see [GO_LIVE.md](docs/GO_LIVE.md#9-a-model-on-your-own-machine).
 | Part | Checked against |
 |---|---|
 | The Odoo modules | A real Odoo 20: 139 tests, each module on a database of its own |
-| The hub | A real PostgreSQL 18: over 900 tests of the rules, the queue, the adapters and the services, which run 97% of the code and its branches |
+| The hub | A real PostgreSQL 18: over 1,000 tests of the rules, the queue, the adapters and the services, which run 97% of the code and its branches |
 | The whole shop | The running containers, 110 tests: from a message to a delivered parcel, orders from both marketplaces, an exchange with 1C, every call between the hub and Odoo, on the real Odoo and on its stand-in, and which addresses the internet reaches |
 | n8n | A real n8n 2.50 runs every workflow against the real Odoo |
 | The website | A real Chromium, as a computer and as a phone: the chat, an order, an answer from Odoo, an outage, and the rules of accessibility |
 | Telegram, Meta, Nova Poshta, Rozetka, Prom, KeyCRM and 1C | Stand-ins written from the published documentation, over real HTTP. They refuse, throttle and lose answers on purpose. **Not run on real accounts yet**: [ARCHITECTURE.md](ARCHITECTURE.md#what-is-assumed) lists what was assumed |
-| The answers | 99 questions to the search and 66 whole dialogues, a part of them kept away from every change. The right article reaches the model for 95 of the 99 questions. A small model on a processor passed 14 of the 17 dialogues that were kept away. Claude and OpenAI have not been measured yet: [evals](evals/README.md#3-what-came-out) |
+| The answers | 99 questions to the search and 66 whole dialogues with a real model, `gpt-6-luna` of OpenAI. The right article reaches it for all 99. The 17 dialogues that were kept away from every change were played three times each, and 45 of the 51 ended as they should: 88%, and the true share lies between 77% and 94%. No invented price, term or promise reached a customer. In the running shop a customer waits 4.3 seconds for an answer, 1.5 of them in case they want to add something, and a thousand answers cost 28 cents. Claude has not been measured yet: [evals](evals/README.md#3-what-came-out) |
 | Backups, upgrades and outages | Done with the running shop and timed: [backups](docs/runbooks/backup.md), [upgrades and the way back](docs/runbooks/upgrade.md), [when something is wrong](docs/runbooks/trouble.md) |
 
 How many customers it serves at once is [measured too](#how-many-customers-at-once).
@@ -152,9 +158,10 @@ that is about what they got. A virtual machine with 4 processors at 2.1 GHz and 
 table in nearly the same time. With 64 it needed 7.6 seconds for 95% of the answers to the 200, and
 with 300 Odoo, which is one process, fell behind.
 
-The test says nothing about the speed of Claude or OpenAI, or about how good their answers are. It
-takes six minutes, and Ctrl+C ends it with what it has measured so far. It removes its orders from Odoo
-and leaves its chats there, closed.
+The test says nothing about how good the answers of a model are, and little about its speed. For the
+four seconds that the stand-in takes for an answer, `gpt-6-luna` needed 2.6 as a rule, and 5.7 for the
+slowest of twenty. The test takes six minutes, and Ctrl+C ends it with what it has measured so far. It
+removes its orders from Odoo and leaves its chats there, closed.
 
 ## Layout
 
@@ -174,7 +181,7 @@ and leaves its chats there, closed.
 
 - The first day on real accounts. [Going live](docs/GO_LIVE.md) says what each service asks for and in
   which order to connect them.
-- The evals with Claude and with OpenAI, which need a key and a few dollars.
+- The evals with Claude, which need a key and a dollar.
 - Photos and voice messages. The assistant asks the customer to say it in words, and in Odoo the
   manager reads only that there was one.
 - Labels for parcels. They are printed in Nova Poshta's own account, by the number of the waybill.

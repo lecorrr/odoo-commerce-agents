@@ -123,7 +123,9 @@ it goes there again.
 | The hub stands beside Odoo, not inside it | An answer takes seconds to a minute, and each worker of Odoo does one thing at a time. Messages have to be accepted while Odoo is being upgraded. And a shop on KeyCRM can use the same assistant without any Odoo |
 | The customer confirms with a button, and a person approves | A model can misread «так» or a quantity. A parcel that nobody wanted costs the shop the way there and back |
 | The guard compares facts, not wording | A price without a source is found by code in a millisecond, in every language the model may slip into. What it cannot see is advice without a number, a right term said of the wrong thing, and how many pieces are left. That is what [the evals](evals/README.md) are for |
+| Code checks the language as well | Shops in Ukraine have to answer in Ukrainian until the customer asks for another language. The prompt says so, and 2 of 37 first answers to a question in Russian came in Russian all the same. Four letters tell the two apart, so such a draft goes back to the model once |
 | Sums come from a tool, even right ones | A model adds up correctly most of the time, and nobody can tell which time it did not |
+| What the model should do next stands beside the result of a tool | Asked for the sum of an order that was complete, it gave the sum and did not show the order with its buttons. A sentence in the description of the tool changed nothing. The same hint beside the sum did, for 5 of 6 instead of 1 |
 | Two accounts in Odoo that may call named methods and read no table | Whoever gets hold of the hub's key can create drafts and read what the assistant reads, but not the customer list. The methods check every field, so a mistake in the hub stops at Odoo's door |
 | Events leave Odoo through an outbox table | A button must not wait for the hub, and an event must not leave before the change behind it is committed. Order within one conversation is kept |
 | The same request twice at once is stopped by a unique index in Odoo, not by a lock | Odoo's transactions see the database as it was when they began. A second one that waited for a lock would still not see the first one's order. On the index it fails, Odoo begins it again, and then it finds the order |
@@ -197,8 +199,8 @@ places where a real service may differ, each inside one adapter:
   person's answer after 24 hours needs the Human Agent permission, which Meta grants after a review.
 - **1C.** The exchange was played by [a script](src/sandbox/onec.py) that follows the protocol, not by
   a real 1C. Configurations differ in how they write prices and warehouses.
-- **Claude and OpenAI.** The adapters are tested against recorded shapes of answers. No call has gone
-  to either yet. What was measured, was measured on a local model: [evals/results](evals/results).
+- **Claude.** The adapter is tested against recorded shapes of answers, and no call has gone to it yet.
+  OpenAI has answered over 2,000 questions of invented customers: [evals/results](evals/results).
 
 [docs/GO_LIVE.md](docs/GO_LIVE.md) goes through them one by one on real accounts.
 
