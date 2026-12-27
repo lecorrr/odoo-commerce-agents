@@ -161,11 +161,11 @@ def _our_errors() -> Iterator[None]:
     except (openai.APIConnectionError, openai.InternalServerError) as error:
         raise Unavailable(f"OpenAI: {type(error).__name__}") from error
     except openai.APIStatusError as error:
-        if error.status_code in {408, 409, 429}:
-            raise Unavailable(
-                f"OpenAI: {error.status_code}", _seconds(error.response.headers)
-            ) from error
-        raise Refused(f"OpenAI: {error.status_code} {error.message}") from error
+        said = f"OpenAI: {error.message}"
+        # An account without money answers 429 too, and waiting does not fill it.
+        if error.status_code in {408, 409, 429} and error.code != "insufficient_quota":
+            raise Unavailable(said, _seconds(error.response.headers)) from error
+        raise Refused(said) from error
 
 
 def _seconds(headers: Any) -> float | None:

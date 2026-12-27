@@ -135,9 +135,12 @@ async def test_an_answer_that_cannot_be_used(
 
 async def test_errors_are_told_apart(stub: HttpStub, model: OpenAIModel) -> None:
     stub.reply({"error": {"message": "slow down"}}, 429, retry_after="3")
-    with pytest.raises(Unavailable) as caught:
+    with pytest.raises(Unavailable, match=r"429.*slow down") as caught:
         await model.start("", HISTORY, []).next()
     assert caught.value.retry_after == 3
+    stub.reply({"error": {"message": "no money", "code": "insufficient_quota"}}, 429)
+    with pytest.raises(Refused, match="no money"):
+        await model.start("", HISTORY, []).next()
     stub.reply({"error": {"message": "no such model"}}, 404)
     with pytest.raises(Refused, match="404"):
         await model.start("", HISTORY, []).next()

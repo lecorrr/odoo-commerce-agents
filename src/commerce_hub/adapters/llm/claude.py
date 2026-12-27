@@ -183,11 +183,12 @@ def _our_errors() -> Iterator[None]:
     except (anthropic.APIConnectionError, anthropic.InternalServerError) as error:
         raise Unavailable(f"Claude: {type(error).__name__}") from error
     except anthropic.APIStatusError as error:
-        if error.status_code in {408, 409, 429, 529}:
-            raise Unavailable(
-                f"Claude: {error.status_code}", _seconds(error.response.headers)
-            ) from error
-        raise Refused(f"Claude: {error.status_code} {error.message}") from error
+        said = f"Claude: {error.message}"
+        # An account at its limit of spending answers 429 too, and waiting does not raise it.
+        spent = error.error_code == "enforced_spend_limit_reached"
+        if error.status_code in {408, 409, 429, 529} and not spent:
+            raise Unavailable(said, _seconds(error.response.headers)) from error
+        raise Refused(said) from error
 
 
 def _seconds(headers: Any) -> float | None:

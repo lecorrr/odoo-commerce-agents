@@ -173,10 +173,25 @@ async def test_trouble_that_passes(
     assert caught.value.retry_after == (7.0 if wait else None)
 
 
-async def test_trouble_that_stays(stub: HttpStub, model: ClaudeModel) -> None:
-    error = {"type": "error", "error": {"type": "authentication_error", "message": "bad key"}}
-    stub.reply(error, 401)
-    with pytest.raises(Refused, match="401"):
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [
+        (401, {"type": "authentication_error", "message": "bad key"}),
+        (
+            429,
+            {
+                "type": "rate_limit_error",
+                "message": "no money",
+                "details": {"error_code": "enforced_spend_limit_reached"},
+            },
+        ),
+    ],
+)
+async def test_trouble_that_stays(
+    stub: HttpStub, model: ClaudeModel, status: int, error: dict[str, Any]
+) -> None:
+    stub.reply({"type": "error", "error": error}, status)
+    with pytest.raises(Refused, match=f"{status}.*{error['message']}"):
         await model.start("", HISTORY, []).next()
 
 
