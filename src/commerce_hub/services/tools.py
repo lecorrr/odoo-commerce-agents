@@ -270,7 +270,10 @@ class Tools:
             raise Correction("Довідника відділень немає.")
         cities = await self._courier.cities(wanted.city)
         if not cities:
-            return {"cities": [], "note": "Такого міста немає. Перепитай назву."}
+            return {
+                "cities": [],
+                "note": "Такого міста немає. Спробуй його українську назву або перепитай.",
+            }
         same_name = [c for c in cities if c.name.casefold() == wanted.city.casefold()]
         if len(same_name or cities) > 1:
             shown = (same_name or cities)[:_BRANCHES]

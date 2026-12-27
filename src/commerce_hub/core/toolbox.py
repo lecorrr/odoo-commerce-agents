@@ -72,7 +72,7 @@ class CalculateOrder(CalculateGoods):
 class FindBranch(Arguments):
     """Знайти місто й відділення або поштомати Нової пошти. Повертає їхні ref."""
 
-    city: Needed = Field(description="Назва міста, наприклад «Львів»")
+    city: Needed = Field(description="Назва міста українською, наприклад «Львів»")
     branch: Short = Field(description="Номер, вулиця або «поштомат на…». Порожньо, якщо невідомо")
 
 

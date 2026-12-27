@@ -129,6 +129,12 @@ async def test_cities_with_one_name_are_told_apart(
     assert "Спитай область" in found["note"]
 
 
+async def test_a_city_in_russian_is_asked_for_in_ukrainian(house: House) -> None:
+    found = json.loads((await result(house, "find_branch", city="Харьков", branch="")).content)
+    assert found["cities"] == []
+    assert "українську назву" in found["note"]
+
+
 @pytest.mark.parametrize(
     ("items", "problem"),
     [
