@@ -42,8 +42,8 @@ _DUTY = re.compile(
 # «Ні, знижки 50% немає»: a refusal repeats the words of the customer.
 _DENIAL = re.compile(r"\b(?:не|ні|немає|нема|нет|not?)\b", re.IGNORECASE)
 _BUDGET = re.compile(
-    r"\b(?:до|меж\w+|бюджет\w*|ваш(?:і|их)|понад|дешевш\w*|дорожч\w*|менш\w*|більш\w*|under"
-    r"|up to)\b[^\d]{0,12}$",
+    r"\b(?:до|меж\w+|бюджет\w*|ліміт\w*|вклад\w*|ваш(?:і|их)|понад|дешевш\w*|дорожч\w*"
+    r"|менш\w*|більш\w*|under|up to|within|limit of|budget of)\b[^\d]{0,12}$",
     re.IGNORECASE,
 )
 # «Знизимо ціну до 3 000 грн» is no budget.
