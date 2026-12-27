@@ -1,6 +1,6 @@
 [project]
 name = "odoo-commerce-agents"
-version = "0.3.2"
+version = "0.3.3"
 description = "An AI sales and support assistant for an online shop on Odoo or KeyCRM: chats, orders, Nova Poshta, marketplaces and 1C"
 readme = "README.md"
 license = "MIT"

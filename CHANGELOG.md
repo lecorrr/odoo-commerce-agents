@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.3 (2026-12-28)
+
+What reading the run with Claude changed: its six failed dialogues, and the eleven drafts that the guard
+held back.
+
+- The guard holds back fewer right answers. Eight of the eleven said nothing wrong: by how much an order
+  exceeds the budget, a refusal to promise a day, «балони газу» for «газовий балон». And «Намет
+  «Карпати 2» коштує 4 200 грн, а каремат 380 грн» no longer counts as a wrong price of the tent.
+- It also notices more. It knows a product by its name in any case, so «Беріть «Іскру» за 185 грн» does
+  not pass with the price of a gas cartridge. «Відкладемо на 3 дні» has to come from the shop.
+- A search names the products that it does not describe, with the lowest price and the stock. The
+  cheapest mat had come seventh, the assistant saw five, and called another one the cheapest.
+- The two reports on Claude Haiku 5.5 are in [evals/results](evals/results). It was measured with 0.3.1.
+  The repairs have been held against 1,984 recorded answers, but no model has met them yet:
+  [what that showed](evals/README.md#3-what-came-out).
+
 ## 0.3.2 (2026-12-28)
 
 - With `LLM_PROVIDER=claude` the hub takes Claude Haiku 5.5 at medium effort, the pair that was measured:
