@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.0 (2026-12-27)
+
+- The answers are measured with a real model now, `gpt-6-luna` of OpenAI. Of the dialogues that were kept
+  away from every change, 45 of 51 ended as they should. In the running shop a customer waits 4.3
+  seconds for an answer, and a thousand of them cost 28 cents. What failed is in
+  [the evals](evals/README.md#3-what-came-out). Most of the points below came out of these runs.
+- The assistant answers in Ukrainian when it is asked in Russian, until the customer asks for another
+  language. About half of these answers used to come in Russian. The prompt alone did not end it, so code
+  now sends such a draft back to the model.
+- It shows the order with its buttons as soon as it knows everything, and does not ask for a yes in words
+  first. When the city is known, a sum includes the delivery.
+- When there are too few of one colour or size, it says at once what there is of the others.
+- The guard no longer holds back right answers such as «до 27 грудня 2026 року» or «знижка на наступні
+  замовлення, оформлені в нас». And it notices the price of another product also when the product has no
+  name in quotes.
+- An account with the model that has run out of money is no longer taken for a busy service. The customer
+  gets a person at once, and the team reads the provider's own words.
+- `hub trace` says why an answer failed.
+- Evals: a service that is busy or refuses the key no longer counts as a wrong answer, and a run that was
+  cut short goes on where it stopped.
+- For the search by meaning with OpenAI take `text-embedding-3-large`. It found all 139 texts, and
+  `text-embedding-3-small` 125. After a change of `EMBEDDINGS_MODEL` the hub builds its index again by
+  itself.
+
 ## 0.2.0 (2026-12-25)
 
 - `make load` sends many customers at once into the running demo, shows how long they wait, and looks in
