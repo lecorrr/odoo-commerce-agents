@@ -10,6 +10,7 @@ from uuid import UUID
 from commerce_hub.contracts import Author, Channel, HandoffReason, Message, Proposal
 from commerce_hub.core import letters, phone
 from commerce_hub.core.guard import Evidence, unsupported
+from commerce_hub.core.language import is_russian, speaks_of_language
 from commerce_hub.core.masking import mask, mask_values
 from commerce_hub.core.plaintext import plain, without_excuse
 from commerce_hub.core.prompt import Prompt, from_the_hub, with_context, without_context_tags
@@ -35,6 +36,9 @@ _OPENING = from_the_hub("Клієнт відкрив розмову.")
 _LAST_STEP = from_the_hub("Більше нічого не шукай. Відповідай клієнтові тим, що вже знаєш.")
 _TOO_LONG = from_the_hub("Відповідь обірвалась, бо задовга. Дай коротку: два-чотири речення.")
 _EMPTY = from_the_hub("Відповідь порожня. Напиши її клієнтові.")
+_IN_UKRAINIAN = from_the_hub(
+    "Клієнт цієї відповіді не побачив. Іншої мови він не просив, тож напиши те саме українською."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +96,17 @@ class Question:
         }
         return frozenset(written | ({self.customer_phone} if self.customer_phone else set()))
 
+    def is_wrong_language(self, text: str) -> bool:
+        """Shops in Ukraine answer in Ukrainian until the customer asks for another language.
+
+        Whether a customer who speaks of the language did ask for one is left to the model.
+        """
+        said = (*self.before, *self.asked)
+        return is_russian(text) and not any(
+            message.author is Author.CUSTOMER and speaks_of_language(message.text)
+            for message in said
+        )
+
 
 @dataclass(slots=True)
 class Record:
@@ -143,13 +158,15 @@ class Assistant:
                 continue
             text = without_excuse(plain(reply.text)) if corrected else plain(reply.text)
             unknown = unsupported(text, evidence)
-            if reply.stop is Stop.ANSWERED and text and not unknown:
+            is_right = reply.stop is Stop.ANSWERED and text and not unknown
+            if is_right and (corrected or not question.is_wrong_language(text)):
                 return Reply(text)
-            record.steps.append({"held_back": mask_values(unknown or reply.stop.value)})
+            why = "it is in Russian" if is_right else mask_values(unknown or reply.stop.value)
+            record.steps.append({"held_back": why})
             if corrected:
                 break
             corrected = True
-            note = _correction(reply, unknown)
+            note = _IN_UKRAINIAN if is_right else _correction(reply, unknown)
         return HandOver(HandoffReason.ASSISTANT_FAILED, _why(unknown))
 
     async def _use(self, call: ToolCall, desktop: Desktop, record: Record) -> ToolResult:

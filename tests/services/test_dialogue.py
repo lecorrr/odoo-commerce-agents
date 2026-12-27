@@ -167,6 +167,27 @@ async def test_a_model_that_insists_is_replaced_by_a_person(
     assert not any(invented in text for text in house.sender.texts)
 
 
+async def test_an_answer_in_russian_is_written_again_in_ukrainian(house: House) -> None:
+    house.model.says("Да, мы отправляем посылки быстро.")
+    house.model.says("Так, ми відправляємо посилки швидко.")
+    await house.ask("Здравствуйте, вы отправляете посылки?")
+    assert house.sender.texts[1:] == ["Так, ми відправляємо посилки швидко."]
+    assert "українською" in house.model.notes[0]
+
+
+async def test_a_customer_who_asks_for_russian_gets_it(house: House) -> None:
+    house.model.says("Да, мы отправляем посылки быстро.")
+    await house.ask("Можно по-русски? Вы отправляете посылки?")
+    assert house.sender.texts[-1] == "Да, мы отправляем посылки быстро."
+
+
+async def test_a_right_answer_in_russian_is_better_than_none(house: House) -> None:
+    house.model.says("Да, мы отправляем посылки быстро.")
+    house.model.says("Да, мы быстро отправляем посылки.")
+    await house.ask("Здравствуйте, вы отправляете посылки?")
+    assert house.sender.texts[-1] == "Да, мы быстро отправляем посылки."
+
+
 @pytest.mark.parametrize("stop", [Stop.CUT, Stop.ANSWERED])
 async def test_an_answer_that_is_cut_or_empty_gets_a_second_chance(
     house: House, stop: Stop
