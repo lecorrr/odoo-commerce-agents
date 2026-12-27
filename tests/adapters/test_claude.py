@@ -106,6 +106,13 @@ async def test_tokens_are_counted_and_priced(stub: HttpStub, model: ClaudeModel)
     assert reply.usage.cost_usd == Decimal("0.0020")
 
 
+def test_haiku_costs_five_times_as_much_from_100_000_tokens_on() -> None:
+    haiku = prices_for("claude-haiku-5-5", "")
+    # 1000 fresh at $0.10, 99,000 cached at $0.01 and 500 of output at $0.50 per million
+    assert haiku.cost(1000, 99_000, 0, 500) == Decimal("0.0013400")
+    assert haiku.cost(1001, 99_000, 0, 500) == Decimal("0.0013401") * 5
+
+
 async def test_output_that_broke_its_schema_is_thrown_away_and_asked_for_again(
     stub: HttpStub, model: ClaudeModel
 ) -> None:

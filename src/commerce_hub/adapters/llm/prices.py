@@ -1,11 +1,12 @@
 """What tokens cost, to keep the assistant within its budget."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from commerce_hub.errors import ConfigError
 
 _MILLION = Decimal(1_000_000)
+_LONG_PROMPT = 100_000  # tokens of one request, and those from the cache count too
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,6 +17,7 @@ class Prices:
     cached: Decimal
     written_to_cache: Decimal
     output: Decimal
+    times_when_long: int = field(default=1, kw_only=True)
 
     def cost(self, fresh: int, cached: int, written: int, output: int) -> Decimal:
         total = (
@@ -24,7 +26,8 @@ class Prices:
             + self.written_to_cache * written
             + self.output * output
         )
-        return total / _MILLION
+        is_long = fresh + cached + written > _LONG_PROMPT
+        return total * (self.times_when_long if is_long else 1) / _MILLION
 
 
 FREE = Prices(Decimal(0), Decimal(0), Decimal(0), Decimal(0))
@@ -39,6 +42,7 @@ _KNOWN = {
     "gpt-6.1-terra": ("1", "0.05", "1.25", "5"),
     "gpt-6-luna": ("0.10", "0.01", "0.125", "0.50"),
 }
+_TIMES_WHEN_LONG = {"claude-haiku-5-5": 5}
 
 
 def prices_for(model: str, given: str) -> Prices:
@@ -50,6 +54,7 @@ def prices_for(model: str, given: str) -> Prices:
             " million tokens, for example 1/0.05/1.25/5, or 0/0/0/0 for a local model"
         )
     try:
-        return Prices(*(Decimal(part.strip()) for part in parts))
+        four = [Decimal(part.strip()) for part in parts]
     except ArithmeticError as error:
         raise ConfigError(f"LLM_PRICES: «{given}» is not four numbers") from error
+    return Prices(*four, times_when_long=_TIMES_WHEN_LONG.get(model, 1))
