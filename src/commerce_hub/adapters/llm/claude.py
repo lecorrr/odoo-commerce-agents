@@ -124,15 +124,18 @@ class ClaudeDialogue:
         if stop not in {"end_turn", "stop_sequence", "tool_use"}:
             log.warning("claude stopped with %s", stop)
             return ModelReply(Stop.CUT, usage=usage)
-        self._messages.append({"role": "assistant", "content": _to_send_back(response)})
-        text = "\n".join(block.text for block in response.content if block.type == "text")
-        if stop != "tool_use":
-            return ModelReply(Stop.ANSWERED, text, usage=usage)
+        answer = _what_counts(response)
+        text = "\n".join(block.text for block in answer if block.type == "text")
         calls = tuple(
             ToolCall(block.id, block.name, dict(block.input))
-            for block in response.content
+            for block in answer
             if block.type == "tool_use"
         )
+        # An empty answer has no place in the history, and the API's documentation says so too.
+        if text or calls:
+            self._messages.append({"role": "assistant", "content": answer})
+        if stop != "tool_use":
+            return ModelReply(Stop.ANSWERED, text, usage=usage)
         return ModelReply(Stop.WANTS_TOOLS, text, calls, usage)
 
     async def _ask(self) -> tuple[BetaMessage, Usage]:
@@ -161,9 +164,9 @@ def _tool_results(results: Sequence[ToolResult], note: str) -> list[dict[str, An
     return content
 
 
-def _to_send_back(response: BetaMessage) -> list[Any]:
-    """The answer unchanged, except after a fallback: what the first model began before it was
-    stopped does not belong to the answer any more.
+def _what_counts(response: BetaMessage) -> list[Any]:
+    """The answer unchanged, except after a fallback: the calls and thoughts that the first model
+    began before it was stopped do not belong to the answer any more.
     """
     switches = [place for place, block in enumerate(response.content) if block.type == "fallback"]
     if not switches:

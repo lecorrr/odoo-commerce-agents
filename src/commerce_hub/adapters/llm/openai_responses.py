@@ -126,9 +126,11 @@ class OpenAIDialogue:
             return ModelReply(stop, usage=usage)
         if response.status != "completed":
             raise Unavailable(f"OpenAI: the response is {response.status}")
-        # Reasoning items have to come back together with the calls that followed from them.
-        self._items += [item.model_dump(exclude_none=True) for item in response.output]
-        return _reply(response, usage)
+        reply = _reply(response, usage)
+        # Reasoning items have to come back together with what followed from them, or not at all.
+        if reply.text or reply.calls:
+            self._items += [item.model_dump(exclude_none=True) for item in response.output]
+        return reply
 
 
 def _reply(response: Response, usage: Usage) -> ModelReply:

@@ -88,6 +88,21 @@ async def test_a_tool_is_called_and_the_reasoning_goes_back(
     assert following["input"][3]["output"] == "ERROR: no such thing"
 
 
+@pytest.mark.parametrize("nothing", [[], [REASONING]])
+async def test_an_empty_answer_stays_out_of_the_conversation(
+    stub: HttpStub, model: OpenAIModel, nothing: list[Any]
+) -> None:
+    stub.reply(answer(nothing))
+    stub.reply(answer([words("Є.")]))
+    dialogue = model.start("", [Utterance(Author.CUSTOMER, "Є намет?")], SPECS)
+    assert (await dialogue.next()).text == ""
+    assert (await dialogue.next(note="Напиши відповідь.")).text == "Є."
+    assert [item["content"] for item in stub.requests[1].json["input"]] == [
+        "Є намет?",
+        "Напиши відповідь.",
+    ]
+
+
 @pytest.mark.parametrize(
     ("details", "cost"),
     [

@@ -147,10 +147,25 @@ async def test_after_a_fallback_the_first_model_leaves_no_traces(
     stub.reply(answer([text("Є.")]))
     dialogue = model.start("", HISTORY, SPECS)
     reply = await dialogue.next()
-    await dialogue.next([ToolResult(reply.calls[-1].id, "{}")])
+    assert [call.id for call in reply.calls] == ["toolu_1"], "what it had begun is not run either"
+    await dialogue.next([ToolResult("toolu_1", "{}")])
     sent_back = stub.requests[1].json["messages"][3]["content"]
     assert [block["type"] for block in sent_back] == ["text", "fallback", "tool_use"]
     assert sent_back[-1]["id"] == "toolu_1"
+
+
+@pytest.mark.parametrize("nothing", [[], [THINKING]])
+async def test_an_empty_answer_stays_out_of_the_conversation(
+    stub: HttpStub, model: ClaudeModel, nothing: list[Any]
+) -> None:
+    stub.reply(answer(nothing))
+    stub.reply(answer([text("Є.")]))
+    dialogue = model.start("", HISTORY, SPECS)
+    assert (await dialogue.next()).text == ""
+    assert (await dialogue.next(note="Напиши відповідь.")).text == "Є."
+    assert stub.requests[1].json["messages"][len(HISTORY) :] == [
+        {"role": "user", "content": [{"type": "text", "text": "Напиши відповідь."}]}
+    ]
 
 
 async def test_the_smallest_model_is_asked_without_a_fallback(
