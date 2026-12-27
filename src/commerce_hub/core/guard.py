@@ -126,6 +126,25 @@ class _Free:
     least_order: Decimal = Decimal(0)
 
 
+@dataclass(frozen=True, slots=True)
+class _Product:
+    """How a sentence speaks of it, in patterns."""
+
+    name: tuple[str, ...]  # all of these stand where it is named
+    kind: tuple[str, ...]  # one of these is enough: «каремат», «балон»
+
+    def is_named_in(self, text: str) -> bool:
+        text = text.casefold()
+        return all(re.search(part, text) for part in self.name)
+
+    def is_in(self, text: str) -> bool:
+        """«А каремат 380 грн» means it as well. «Намет «Карпати 2»» means no other tent."""
+        return self.is_named_in(text) or any(
+            re.search(rf"(?i:{word}\w*)\b(?!\s+(?:\w+\s+)?[«\"“„A-ZА-ЯІЇЄҐ])", text)
+            for word in self.kind
+        )
+
+
 @dataclass(slots=True)
 class Evidence:
     """What was really looked up or said, collected while the assistant works."""
@@ -135,7 +154,7 @@ class Evidence:
     order_seen: bool = False  # looked up for this very answer
     _shop: set[Fact] = field(default_factory=set)
     # And whose they are: the words that stand in every text about the product.
-    _prices: dict[Decimal, set[tuple[str, ...]]] = field(default_factory=dict)
+    _prices: dict[Decimal, set[_Product]] = field(default_factory=dict)
     _sums: set[Decimal] = field(default_factory=set)  # everything else that is money
     _customer: set[Fact] = field(default_factory=set)
     _numbers: set[Decimal] = field(default_factory=set)
@@ -222,24 +241,19 @@ class Evidence:
         return may_repeat and claim.facts <= self._shop | self._customer
 
     def _is_price_of_another(self, claim: Claim, sentence: str) -> bool:
-        """A product is named beside the sum, and it is the price of none in the sentence."""
+        """A product is named beside the sum, and none that costs so much is in the sentence."""
         beside = claim.around[0] + claim.clause[1]
-        named = self._named_in(sentence)
-        return bool(self._named_in(beside)) and any(
+        if not any(
+            product.is_named_in(beside) for owners in self._prices.values() for product in owners
+        ):
+            return False
+        return any(
             isinstance(amount, Decimal)
             and amount not in self._sums
-            and named.isdisjoint(self._prices.get(amount, named))
+            and amount in self._prices
+            and not any(owner.is_in(sentence) for owner in self._prices[amount])
             for _, amount in claim.facts
         )
-
-    def _named_in(self, text: str) -> set[tuple[str, ...]]:
-        text = text.casefold()
-        return {
-            patterns
-            for products in self._prices.values()
-            for patterns in products
-            if all(re.search(pattern, text) for pattern in patterns)
-        }
 
     def _may_repeat(self, claim: Claim, ours: bool) -> bool:
         """Whether the words of the customer are enough here."""
@@ -360,18 +374,23 @@ def _amount(text: str) -> Decimal | None:
     return money(found[1]) if found else None
 
 
-def _called(product: str) -> tuple[str, ...]:
-    """The patterns that find it in a sentence.
-
-    «Намет «Карпати 2» (зелений)» is called «Карпати 2» in a conversation, and there may be two
+def _called(product: str) -> _Product:
+    """«Намет «Карпати 2» (зелений)» is called «Карпати 2» in a conversation, and there may be two
     «Карпат 2». «Газовий балон 230 г» becomes «три балони газу», so only the beginnings of its words
     count, in any order.
     """
     in_quotes = _IN_QUOTES.search(product)
-    if parts := _NAME_PART.findall(in_quotes[1].casefold() if in_quotes else ""):
-        return (r"(?<!\w)" + r"[\s'-]*".join(map(_in_any_case, parts)),)
-    beginnings = tuple(rf"\b{word[:3]}" for word in _LONG_WORD.findall(product.casefold()))
-    return beginnings or (re.escape(product.casefold()),)
+    if in_quotes and (parts := _NAME_PART.findall(in_quotes[1].casefold())):
+        before = _LONG_WORD.findall(product[: in_quotes.start()].casefold())
+        name = r"(?<!\w)" + r"[\s'-]*".join(map(_in_any_case, parts))
+        return _Product((name,), _kinds(before[-1:]))
+    words = _LONG_WORD.findall(product.casefold())
+    beginnings = tuple(rf"\b{word[:3]}" for word in words)
+    return _Product(beginnings or (re.escape(product.casefold()),), _kinds(words))
+
+
+def _kinds(words: Iterable[str]) -> tuple[str, ...]:
+    return tuple(rf"\b{word[: max(4, len(word) - 2)]}" for word in words)
 
 
 def _in_any_case(part: str) -> str:
