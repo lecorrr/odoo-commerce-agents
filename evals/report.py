@@ -50,9 +50,13 @@ class RunFile:
     def begin(self, about: Mapping[str, str]) -> None:
         """Start the file, or go on with it if it is about the same model and prompt."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if not self.path.exists():
+        whole = self._whole() if self.path.exists() else b""
+        if not whole:
+            self.path.write_bytes(b"")
             self._append({"about": dict(about)})
             return
+        with self.path.open("r+b") as file:
+            file.truncate(len(whole))
         begun, _ = self.read(())
         for name in _THE_SAME_THROUGHOUT:
             if begun.get(name) != about.get(name):
@@ -68,12 +72,17 @@ class RunFile:
     def read(self, cases: Iterable[Case]) -> tuple[dict[str, str], list[Trial]]:
         """Trials of dialogues that exist no more are left out."""
         by_id = {case.id: case for case in cases}
-        head, *rows = map(json.loads, self.path.read_text(encoding="utf-8").splitlines())
+        head, *rows = map(json.loads, self._whole().split(b"\n")[:-1])
         return head["about"], [
             Trial(by_id[row["case"]], row["trial"], Played.model_validate(row["played"]))
             for row in rows
             if row["case"] in by_id
         ]
+
+    def _whole(self) -> bytes:
+        """Without a line that was never finished, because the power went out."""
+        written = self.path.read_bytes()
+        return written[: written.rfind(b"\n") + 1]
 
     def _append(self, row: Mapping[str, Any]) -> None:
         with self.path.open("a", encoding="utf-8") as file:

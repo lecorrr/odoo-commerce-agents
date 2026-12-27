@@ -223,6 +223,26 @@ def test_a_run_goes_on_only_with_the_model_and_the_prompt_it_began_with(tmp_path
     assert len(file.path.read_text("utf-8").splitlines()) == 1
 
 
+@pytest.mark.parametrize("cut", [b'{"case": "a-case", "tri', "{«Ц".encode()[:-1], b"\0" * 40])
+def test_a_run_goes_on_after_a_line_that_was_never_finished(tmp_path: Path, cut: bytes) -> None:
+    file = RunFile(tmp_path / "run.jsonl")
+    file.begin({"model": "test"})
+    file.add(Trial(case(), 1, played("Два\u2028рядки")))
+    with file.path.open("ab") as end:
+        end.write(cut)
+    assert [trial.number for trial in file.read([case()])[1]] == [1]
+    file.begin({"model": "test"})
+    file.add(Trial(case(), 2, played("Так")))
+    assert [trial.number for trial in file.read([case()])[1]] == [1, 2]
+
+
+def test_a_run_begins_anew_in_a_file_that_was_left_empty(tmp_path: Path) -> None:
+    file = RunFile(tmp_path / "run.jsonl")
+    file.path.write_bytes(b'{"about"')
+    file.begin({"model": "test"})
+    assert file.read([]) == ({"model": "test"}, [])
+
+
 @pytest.mark.parametrize(
     ("words", "error"),
     [
