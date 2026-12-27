@@ -242,7 +242,8 @@ async def test_no_more_customers_are_answered_at_once_than_the_model_takes(house
     await house.everything_is_due()
 
     async def being_answered() -> int:
-        return sum(job["state"] == "running" for job in await house.jobs())
+        jobs = await house.jobs()
+        return sum(job["kind"] == "turn" and job["state"] == "running" for job in jobs)
 
     async with asyncio.timeout(5), asyncio.TaskGroup() as group:
         work = group.create_task(hub.queue.serve(hub.crews, asyncio.Event()))
