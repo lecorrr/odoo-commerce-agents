@@ -89,6 +89,9 @@ _MONEY_KEYS = frozenset(
 )
 _IN_QUOTES = re.compile(r"«([^»]+)»")
 _LONG_WORD = re.compile(r"[^\W\d_]{5,}")
+_NAME_PART = re.compile(r"[^\W\d_]+|[+−–-]?\d+(?:[.,]\d+)?")
+# Of a noun in any case and number.
+_ENDING = "(?:[аяиіїуюоейь]|[оеєі]ю|[ая]ми?|[ая]х|[ії]в|[оеє]м|[оеє]ві)?"
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,12 +207,12 @@ class Evidence:
         )
 
     def _named_in(self, text: str) -> set[tuple[str, ...]]:
-        text = squeezed(text)
+        text = text.casefold()
         return {
-            words
+            patterns
             for products in self._prices.values()
-            for words in products
-            if all(word in text for word in words)
+            for patterns in products
+            if all(re.search(pattern, text) for pattern in patterns)
         }
 
     def _may_repeat(self, claim: Claim, ours: bool) -> bool:
@@ -310,10 +313,22 @@ def _amount(text: str) -> Decimal | None:
 
 
 def _called(product: str) -> tuple[str, ...]:
-    """«Намет «Карпати 2» (зелений)» is called «Карпати 2» in a conversation. «Газовий балон 230 г»
-    becomes «три газові балони», so only the beginnings of its words count.
+    """The patterns that find it in a sentence.
+
+    «Намет «Карпати 2» (зелений)» is called «Карпати 2» in a conversation, and there may be two
+    «Карпат 2». «Газовий балон 230 г» becomes «три балони газу», so only the beginnings of its words
+    count, in any order.
     """
-    if found := _IN_QUOTES.search(product):
-        return (squeezed(found[1]),)
-    beginnings = tuple(word[:5] for word in _LONG_WORD.findall(product.casefold()))
-    return beginnings or (squeezed(product),)
+    in_quotes = _IN_QUOTES.search(product)
+    if parts := _NAME_PART.findall(in_quotes[1].casefold() if in_quotes else ""):
+        return (r"(?<!\w)" + r"[\s'-]*".join(map(_in_any_case, parts)),)
+    beginnings = tuple(rf"\b{word[:3]}" for word in _LONG_WORD.findall(product.casefold()))
+    return beginnings or (re.escape(product.casefold()),)
+
+
+def _in_any_case(part: str) -> str:
+    if part[-1].isdigit():
+        return re.escape(part) + r"(?!\d)"
+    stem = re.sub(r"(?<=\w{3})[аяиіїуюоейь]$", "", part)
+    stem = re.sub(r"[ое](?=[кц]$)", "[ое]?", stem)  # «Світлячок», «Світлячка»
+    return stem + _ENDING + r"(?![^\W\d_])"
