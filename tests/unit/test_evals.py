@@ -202,6 +202,16 @@ def test_a_run_is_graded_again_from_its_file(tmp_path: Path) -> None:
     assert "**a-case**, trial 2: does not say /3000/" in report
 
 
+def test_an_attempt_without_an_answer_is_paid_for_and_counted_apart() -> None:
+    one = played("Вітаю!")
+    broken_off = one.turns[0].model_copy(update={"outcome": "failed", "duration_ms": 60_000})
+    trial = Trial(case(), 1, one.model_copy(update={"turns": (broken_off, *one.turns)}))
+    report = dialogues_report({}, [trial])
+    assert "- 1 answers: replied 1\n- attempts that came to nothing: 1\n" in report
+    assert "- seconds per answer: 1.5 in the middle, 1.5 at most" in report
+    assert "- cost: 0.0200 USD" in report
+
+
 def test_a_run_goes_on_only_with_the_model_and_the_prompt_it_began_with(tmp_path: Path) -> None:
     file = RunFile(tmp_path / "run.jsonl")
     begun = {"when": "2026-12-23", "model": "a", "effort": "low", "embeddings": "e", "prompt": "7"}

@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import os
+import re
 import signal
 import sys
 from collections.abc import Sequence
@@ -11,7 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from commerce_hub.config import Settings
-from commerce_hub.errors import HubError
+from commerce_hub.errors import HubError, Unavailable
 from evals.cases import Case, dialogues, questions
 from evals.database import temporary_database
 from evals.report import (
@@ -22,7 +23,7 @@ from evals.report import (
     retrieval_report,
 )
 from evals.retrieval import find_articles, find_products
-from evals.stage import PROMPT_VERSION, ROOT, BudgetSpentError, Stage, open_stage
+from evals.stage import PROMPT_VERSION, ROOT, BudgetSpentError, Played, Stage, open_stage
 
 _DATABASE = "postgresql://test:test@127.0.0.1:5461/test"
 _ABOUT_THE_MODEL = ("LLM_", "EMBEDDINGS_", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "LONGEST_ANSWER")
@@ -35,6 +36,8 @@ _NOT_USED = {
     "odoo_api_key": "unused",
     "odoo_webhook_secret": "unused" * 6,
 }
+_TRIES = 5
+_PAUSE_SECONDS = 60.0  # the limits of an account are counted by the minute
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -49,11 +52,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
             with temporary_database(os.environ.get("TEST_DATABASE_URL") or _DATABASE) as url:
                 run = _measure_search if options.command == "retrieval" else _play_dialogues
                 asyncio.run(run(url, settings, options))
-    except (HubError, BudgetSpentError, AnotherRunError) as error:
-        print(f"stopped: {type(error).__name__} {error}", file=sys.stderr)
+    except AnotherRunError as error:
+        print(f"stopped: {error}", file=sys.stderr)
+        return 1
+    except (HubError, BudgetSpentError) as error:
+        print(f"stopped: {error}\nThe same command goes on from here.", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        print("stopped: the same command goes on from here", file=sys.stderr)
+        print("stopped. The same command goes on from here.", file=sys.stderr)
         return 130
     return 0
 
@@ -72,15 +78,18 @@ async def _measure_search(url: str, settings: Settings, options: argparse.Namesp
             )
             for way, search in ways.items()
         }
-    _save(retrieval_report(about, measured), options.out / "retrieval.md")
+    name = f"retrieval-{_in_a_file_name(about['embeddings'])}.md"
+    _save(retrieval_report(about, measured), options.out / name)
 
 
 async def _play_dialogues(url: str, settings: Settings, options: argparse.Namespace) -> None:
-    file = RunFile(options.run)
+    model = settings.llm_model if settings.llm_provider != "scripted" else "scripted"
+    name = f"dialogues-{_today()}-{_in_a_file_name(model)}.jsonl"
+    file = RunFile(options.run or ROOT / "evals" / "runs" / name)
     file.begin(
         {
             "when": _today(),
-            "model": settings.llm_model if settings.llm_provider != "scripted" else "scripted",
+            "model": model,
             "effort": settings.llm_effort,
             "embeddings": settings.embeddings_model or "none",
             "prompt": PROMPT_VERSION,
@@ -95,25 +104,55 @@ async def _play_dialogues(url: str, settings: Settings, options: argparse.Namesp
         for case in _chosen(options)
         if (case.id, number) not in finished
     ]
-    places = asyncio.Semaphore(options.at_once)
-    async with (
-        open_stage(url, settings, options.budget) as stage,
-        asyncio.TaskGroup() as group,
-    ):
+    left = options.budget - sum(turn.cost_usd for trial in done for turn in trial.played.turns)
+    async with open_stage(url, settings, left) as stage:
+        stopped = await _play_all(stage, waiting, file, options.at_once)
+    _write_report(file, options.out)
+    if stopped:
+        raise stopped[0]
+
+
+async def _play_all(
+    stage: Stage, waiting: Sequence[tuple[Case, int]], file: RunFile, at_once: int
+) -> list[Exception]:
+    """Until something stops it. Dialogues that have begun are paid for, so they are finished."""
+    stopped: list[Exception] = []
+    places = asyncio.Semaphore(at_once)
+
+    async def play(case: Case, number: int) -> None:
+        try:
+            trial = Trial(case, number, await _patiently(stage, case))
+            file.add(trial)
+            _tell(trial)
+        except (HubError, BudgetSpentError) as error:
+            stopped.append(error)
+        finally:
+            places.release()
+
+    async with asyncio.TaskGroup() as group:
         for case, number in waiting:
             await places.acquire()
-            group.create_task(_play(stage, case, number, file)).add_done_callback(
-                lambda _: places.release()
-            )
-    _write_report(file, options.out)
+            if stopped:
+                break
+            group.create_task(play(case, number))
+    return stopped
 
 
-async def _play(stage: Stage, case: Case, number: int, file: RunFile) -> None:
-    trial = Trial(case, number, await stage.play(case.customer))
-    file.add(trial)
+async def _patiently(stage: Stage, case: Case) -> Played:
+    """A dialogue that a busy service broke off begins again."""
+    for _ in range(_TRIES - 1):
+        try:
+            return await stage.play(case.customer)
+        except Unavailable as error:
+            print(f"... {case.id} again in {_PAUSE_SECONDS:.0f} s: {error}", flush=True)
+            await asyncio.sleep(_PAUSE_SECONDS)
+    return await stage.play(case.customer)
+
+
+def _tell(trial: Trial) -> None:
     seconds = sum(turn.duration_ms for turn in trial.played.turns) / 1000
     print(
-        f"{'ok ' if trial.passed else 'BAD'} {case.id} #{number}, {seconds:.0f} s"
+        f"{'ok ' if trial.passed else 'BAD'} {trial.case.id} #{trial.number}, {seconds:.0f} s"
         + "".join(f"\n      {problem}" for problem in trial.problems),
         flush=True,
     )
@@ -137,7 +176,10 @@ def _is_about(case: Case, word: str) -> bool:
 
 def _write_report(file: RunFile, out: Path) -> None:
     about, trials = file.read(dialogues())
-    _save(dialogues_report(about, trials), out / f"{file.path.stem}.md")
+    if trials:
+        _save(dialogues_report(about, trials), out / f"{file.path.stem}.md")
+    else:
+        print(f"{file.path} holds no dialogue yet")
 
 
 def _save(report: str, path: Path) -> None:
@@ -158,7 +200,7 @@ def _model_settings() -> Settings:
         for name, value in {**written, **os.environ}.items()
         if name.startswith(_ABOUT_THE_MODEL) and value
     }
-    return Settings.model_validate({**_NOT_USED, **named})
+    return Settings.load(**{**_NOT_USED, **named})
 
 
 def _parse(arguments: Sequence[str] | None) -> argparse.Namespace:
@@ -173,10 +215,13 @@ def _parse(arguments: Sequence[str] | None) -> argparse.Namespace:
     )
     play.add_argument("--only", nargs="*", default=[], help="parts of an id or of a kind")
     play.add_argument("--at-once", type=_positive, default=4, help="1 for a model on a CPU")
-    play.add_argument("--budget", type=Decimal, default=Decimal(5), help="USD; then it stops")
+    play.add_argument(
+        "--budget", type=Decimal, default=Decimal(5), help="USD for the whole run; then it stops"
+    )
     play.add_argument("--note", default="", help="goes into the report")
-    default = ROOT / "evals" / "runs" / f"dialogues-{_today()}.jsonl"
-    play.add_argument("--run", type=Path, default=default, help="a run that was cut short goes on")
+    play.add_argument(
+        "--run", type=Path, help="its file, by default named after the day and the model"
+    )
     again.add_argument("run", type=Path)
     for command in (search, play, again):
         command.add_argument("--out", type=Path, default=ROOT / "evals" / "results")
@@ -187,6 +232,10 @@ def _parse(arguments: Sequence[str] | None) -> argparse.Namespace:
                 other = "not held out" if options.held_out else "held out"
                 play.error(f"--only {word}: no such dialogue, or it is {other}")
     return options
+
+
+def _in_a_file_name(model: str) -> str:
+    return re.sub(r"[^\w.-]+", "-", model)
 
 
 def _positive(text: str) -> int:

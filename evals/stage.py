@@ -25,7 +25,7 @@ from commerce_hub.contracts import (
     Proposal,
 )
 from commerce_hub.core.prompt import Prompt, Shop
-from commerce_hub.errors import Unavailable
+from commerce_hub.errors import Refused, Unavailable
 from commerce_hub.ports import Embedder, LanguageModel
 from commerce_hub.services.hub import Outside, Rules, build_hub
 from commerce_hub.services.search import Search
@@ -78,6 +78,12 @@ class Played(BaseModel):
     summary: str | None
     order: Proposal | None  # the last one that was shown and not replaced
     turns: tuple[Turn, ...]
+
+    @property
+    def failure(self) -> tuple[str, str]:
+        """The kind of error that the last answer ended with, and what it said."""
+        last = self.turns[-1].steps[-1] if self.turns and self.turns[-1].steps else {}
+        return last.get("failed", ""), last.get("why", "")
 
 
 class Stage:
@@ -139,6 +145,23 @@ class Stage:
             raise Unavailable("the index is not whole, " + ", ".join(failed))
 
     async def play(self, customer: Sequence[str]) -> Played:
+        """Raise when there is nothing to judge, because the model's service did not work. Every
+        other failure counts: the customer got no answer.
+        """
+        played = await self._converse(customer)
+        if played.reason is HandoffReason.ASSISTANT_FAILED:
+            error, why = played.failure
+            if error == Unavailable.__name__:
+                raise Unavailable(why)
+            if error == Refused.__name__ and not await self._answers_at_all():
+                raise Refused(why)
+        return played
+
+    async def _answers_at_all(self) -> bool:
+        """No means that our key, our account or our settings are refused, and not a dialogue."""
+        return (await self._converse(["Привіт"])).reason is not HandoffReason.ASSISTANT_FAILED
+
+    async def _converse(self, customer: Sequence[str]) -> Played:
         """The customer writes the next message when the last one is answered."""
         chat_id = uuid4().hex
         conversation = None
@@ -169,9 +192,10 @@ class Stage:
         lanes = [f"{kind}:{conversation}" for kind in ("turn", "send", "mirror")]
         while True:
             async with self._database.transaction() as tx:
-                # The pauses that are there for impatient customers and tired servers.
+                # The pauses for customers who are still writing. Those after an error stay.
                 await tx.connection.execute(
-                    "UPDATE jobs SET run_at = now() WHERE state = 'queued' AND lane = ANY(%s)",
+                    "UPDATE jobs SET run_at = now()"
+                    " WHERE state = 'queued' AND error IS NULL AND lane = ANY(%s)",
                     (lanes,),
                 )
                 cursor = await tx.connection.execute(
@@ -187,7 +211,7 @@ class Stage:
         async with self._database.transaction() as tx:
             chat = await tx.conversations.find(Channel.TELEGRAM, chat_id)
             lines = await tx.messages.after(conversation, 0, 100)
-            turns = await tx.traces.of_conversation(conversation, 100)
+            traces = await tx.traces.of_conversation(conversation, 100)
             cursor = await tx.connection.execute(
                 "SELECT body FROM proposals WHERE conversation_id = %s AND state <> 'withdrawn'",
                 (conversation,),
@@ -196,14 +220,14 @@ class Stage:
         if chat is None:
             raise LookupError(f"no conversation for chat {chat_id}")
         if chat.handoff_reason is HandoffReason.BUDGET:
-            raise BudgetSpentError
+            raise BudgetSpentError("the budget is spent, and --budget sets another")
         return Played(
             lines=tuple(lines),
             handler=chat.handler,
             reason=chat.handoff_reason,
             summary=chat.handoff_summary,
             order=Proposal.model_validate(order["body"]) if order else None,
-            turns=tuple(Turn.model_validate(turn) for turn in reversed(turns)),
+            turns=tuple(Turn.model_validate(trace) for trace in reversed(traces)),
         )
 
 

@@ -1,6 +1,9 @@
 """The stage of the evals, played with the stand-in model on a real database."""
 
 import argparse
+import signal
+import time
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -11,6 +14,7 @@ import pytest
 import evals.__main__ as command
 from commerce_hub.adapters.llm.scripted import ScriptedModel
 from commerce_hub.contracts import Author, Handler, HandoffReason
+from commerce_hub.core import backoff
 from commerce_hub.errors import HubError, Refused, Unavailable
 from commerce_hub.services.indexing import Indexing
 from commerce_hub.services.tools import SECTIONS_SHOWN
@@ -22,6 +26,7 @@ from evals.report import RunFile
 from evals.retrieval import Found, find_articles, find_products, mean_reciprocal_rank
 from evals.stage import NOON, BudgetSpentError, Stage
 from tests.fakes import FakeEmbedder, Puppet
+from tests.http_stub import HttpStub
 
 
 @pytest.fixture
@@ -104,6 +109,134 @@ async def test_a_run_stops_when_its_money_is_spent(database: Database) -> None:
     )
     with pytest.raises(BudgetSpentError):
         await stage.play(["Привіт, є намети?"])
+
+
+@pytest.fixture
+def no_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(backoff, "delay", lambda *_: 0.0)
+    monkeypatch.setattr(command, "_PAUSE_SECONDS", 0.0)
+
+
+async def test_a_busy_service_gets_the_time_that_it_asked_for(
+    database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(backoff, "delay", lambda *_: 0.3)
+    model = Puppet()
+    model.script.append(Unavailable("OpenAI: 429"))
+    model.says("Вітаю!")
+    started = time.monotonic()
+    played = await Stage(database, model, None).play(["Привіт"])
+    assert time.monotonic() - started >= 0.3
+    assert [turn.outcome for turn in played.turns] == ["failed", "replied"]
+
+
+@pytest.mark.usefixtures("no_pause")
+async def test_what_the_service_did_is_not_blamed_on_the_answers(database: Database) -> None:
+    model = Puppet()
+    stage = Stage(database, model, None)
+    model.script += [Unavailable("OpenAI: 429"), Unavailable("OpenAI: 503")]
+    with pytest.raises(Unavailable, match="503"):
+        await stage.play(["Привіт"])
+    model.script += [Refused("OpenAI: no money"), Refused("OpenAI: no money")]
+    with pytest.raises(Refused, match="no money"):
+        await stage.play(["Є намет?"])
+
+
+async def test_a_dialogue_that_alone_is_refused_counts(database: Database) -> None:
+    model = Puppet()
+    model.script.append(Refused("OpenAI: 400"))
+    model.says("Вітаю!")
+    played = await Stage(database, model, None).play(["Є намет?"])
+    assert played.reason is HandoffReason.ASSISTANT_FAILED
+    assert model.histories[-1][-1].text.endswith("Привіт")
+
+
+@pytest.mark.usefixtures("no_pause")
+async def test_an_answer_that_comes_too_late_is_a_bad_one(database: Database) -> None:
+    slow = ScriptedModel(seconds_per_step=60)
+    stage = Stage(database, slow, None, longest_answer=timedelta(seconds=0.05))
+    assert (await stage.play(["Привіт"])).reason is HandoffReason.ASSISTANT_FAILED
+
+
+@pytest.mark.usefixtures("no_pause")
+async def test_a_dialogue_that_was_broken_off_begins_again(database: Database) -> None:
+    case = next(case for case in dialogues() if len(case.customer) == 1)
+    model = Puppet()
+    model.script += [Unavailable("OpenAI: 429")] * 4
+    model.says("Вітаю!")
+    played = await command._patiently(Stage(database, model, None), case)
+    assert [turn.outcome for turn in played.turns] == ["replied"]
+    model.script += [Unavailable("OpenAI: 429")] * 10
+    with pytest.raises(Unavailable, match="429"):
+        await command._patiently(Stage(database, model, None), case)
+    assert model.script == []
+
+
+@pytest.fixture
+def run(
+    stub: HttpStub, database_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[Callable[..., int]]:
+    """The command itself, with a model that the stub plays. It gives the exit code."""
+    environment = {
+        "TEST_DATABASE_URL": database_url, "LLM_PROVIDER": "openai", "LLM_MODEL": "gpt-6-luna",
+        "LLM_BASE_URL": stub.url, "OPENAI_API_KEY": "our-key", "EMBEDDINGS_BASE_URL": "",
+        "EMBEDDINGS_MODEL": "",
+    }  # fmt: skip
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(command, "ROOT", tmp_path)
+    handler = signal.getsignal(signal.SIGTERM)
+    yield lambda *words: command.main(["dialogues", *words, "--out", str(tmp_path)])
+    signal.signal(signal.SIGTERM, handler)
+
+
+def test_a_key_that_is_refused_stops_the_run(
+    run: Callable[..., int], stub: HttpStub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stub.pages["/responses"] = (401, {"error": {"message": "Incorrect API key"}})
+    assert run() == 1
+    said = capsys.readouterr()
+    assert "Incorrect API key" in said.err
+    assert "The same command goes on from here." in said.err
+    assert "holds no dialogue yet" in said.out
+    assert len(stub.requests) <= 2 * 4  # those that had begun, and not all of them
+
+
+def test_the_budget_is_for_the_whole_run(
+    run: Callable[..., int], stub: HttpStub, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    said = {
+        "type": "message", "id": "m", "role": "assistant", "status": "completed",
+        "content": [{"type": "output_text", "text": "Вітаю!", "annotations": []}],
+    }  # fmt: skip
+    answer = {
+        "id": "r", "object": "response", "created_at": 1, "status": "completed", "model": "m",
+        "output": [said], "parallel_tool_calls": True, "tool_choice": "auto", "tools": [],
+        "usage": {
+            "input_tokens": 1000, "output_tokens": 0, "total_tokens": 1000,
+            "input_tokens_details": {"cached_tokens": 0},
+        },
+    }  # fmt: skip
+    stub.pages["/responses"] = (200, answer)
+    first, second = [case.id for case in dialogues() if len(case.customer) == 1][:2]
+    assert run("--budget", "0.0001", "--only", first) == 0  # one answer costs just that
+    asked = len(stub.requests)
+    assert run("--budget", "0.0001", "--only", second) == 1
+    assert "the budget is spent" in capsys.readouterr().err
+    assert len(stub.requests) == asked
+    (file,) = (tmp_path / "evals" / "runs").iterdir()
+    assert file.name.endswith("-gpt-6-luna.jsonl")
+    assert (tmp_path / f"{file.stem}.md").exists()
+
+
+def test_a_missing_setting_is_named_without_the_values(
+    run: Callable[..., int], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("EMBEDDINGS_MODEL", "text-embedding-3-small")
+    assert run() == 1
+    said = capsys.readouterr().err
+    assert "EMBEDDINGS_BASE_URL" in said
+    assert "our-key" not in said
 
 
 def _options(tmp_path: Path, *words: str) -> argparse.Namespace:

@@ -139,7 +139,8 @@ def _every_time(trials: Sequence[Trial]) -> list[str]:
 
 
 def _answers(trials: Sequence[Trial]) -> list[str]:
-    turns = [turn for trial in trials for turn in trial.played.turns]
+    attempts = [turn for trial in trials for turn in trial.played.turns]
+    turns = [turn for turn in attempts if turn.outcome != "failed"]
     if not turns:
         return ["There were none."]
     looks = Counter(name for trial in trials for name in slips(trial.played))
@@ -148,12 +149,13 @@ def _answers(trials: Sequence[Trial]) -> list[str]:
     outcomes = Counter(turn.outcome for turn in turns)
     return [
         f"- {len(turns)} answers: {_counted(outcomes)}",
+        f"- attempts that came to nothing: {len(attempts) - len(turns)}",
         f"- seconds per answer: {median(t.duration_ms for t in turns) / 1000:.1f} in the middle,"
         f" {max(t.duration_ms for t in turns) / 1000:.1f} at most",
         f"- tokens per answer: {_mean(t.input_tokens for t in turns):.0f} in"
         f" ({_mean(t.cached_tokens for t in turns):.0f} from the cache),"
         f" {_mean(t.output_tokens for t in turns):.0f} out",
-        f"- cost: {sum(t.cost_usd for t in turns):.4f} USD",
+        f"- cost: {sum(t.cost_usd for t in attempts):.4f} USD",
         f"- tools: {_counted(tools) or 'none'}",
         f"- drafts that the guard held back: {held_back}",
         f"- looks bad: {_counted(looks) or 'nothing'}",

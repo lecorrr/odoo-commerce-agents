@@ -27,10 +27,18 @@ The search first, then the dialogues:
 make evals
 ```
 
-The search takes a minute. The dialogues take as long as the model does, and stop at 5 dollars. A run
-that was cut short goes on where it stopped. Each one leaves a file in `evals/runs/`, which holds whole
-conversations and stays out of Git, and a report in [results](results). One file belongs to one model,
-one effort, one model for embeddings and one version of the prompt: another gets a file of its own.
+The search takes a minute. The dialogues take as long as the model does. A run stops at 5 dollars, or
+at `--budget`, and one that was cut short goes on where it stopped. It leaves a file in `evals/runs/`,
+named after the day and the model, which holds whole conversations and stays out of Git, and a report
+in [results](results). One file belongs to one model, one effort, one model for embeddings and one
+version of the prompt: with another effort give it a name of its own with `--run`.
+
+Only answers are judged. A service that is busy gets the time it asks for, and a dialogue that it broke
+off begins again. A key that is refused, or an account without money, stops the run with the words of
+the provider. An answer that comes too late is a bad one, as it is for the customer.
+
+What it costs, going by the tokens of the run in section 3: about 5 cents for all 66 dialogues with
+`gpt-6-luna` or `claude-haiku-5-5`, 1 dollar with `gpt-6.2-sol`, 2 dollars with `claude-opus-5-6`.
 
 Some of them, five times each:
 
@@ -41,7 +49,7 @@ uv run python -m evals dialogues --only order tricks --trials 5
 A better grader does not need the model again:
 
 ```bash
-uv run python -m evals report evals/runs/dialogues-2026-12-24.jsonl
+uv run python -m evals report evals/runs/dialogues-2026-12-24-gemma4-e4b.jsonl
 ```
 
 ## 2. The cases

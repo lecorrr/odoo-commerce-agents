@@ -97,10 +97,12 @@ class Settings(BaseSettings):
     team_webhook_token: OurSecret | None = None
 
     @classmethod
-    def load(cls) -> Self:
-        """From the environment. The error names every variable that is wrong, and no value."""
+    def load(cls, **given: str) -> Self:
+        """From the environment, what is given going first. The error names every variable that is
+        wrong, and no value.
+        """
         try:
-            return cls()
+            return cls.model_validate(given)
         except ValidationError as error:
             problems = [
                 f"{'.'.join(map(str, item['loc'])).upper()}: {item['msg']}".removeprefix(": ")

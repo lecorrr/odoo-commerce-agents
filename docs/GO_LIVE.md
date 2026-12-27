@@ -46,7 +46,7 @@ would cut it.
 | `TELEGRAM_URL`, `META_URL`, `NOVAPOSHTA_URL`, `ROZETKA_URL`, `PROM_URL`, `KEYCRM_URL` | Nothing. The real addresses are known |
 | Keys and tokens | Yours, from section 2 |
 | A service that you go without | Nothing in **all** of its lines, `ONEC_USER` and `ONEC_PASSWORD` too. Half a group stops the start with a message |
-| `EMBEDDINGS_BASE_URL`, `EMBEDDINGS_MODEL`, `EMBEDDINGS_API_KEY` | A second, small model that finds texts by their meaning. Claude has none of its own. OpenAI's is `https://api.openai.com/v1` with `text-embedding-3-small` and your key. One on this server is enough too, and needs no graphics card: section 9. Without any, texts are found by their words only, and then the right article reached the assistant for 55 of 89 questions instead of 85 ([measured](../evals/results/retrieval.md)) |
+| `EMBEDDINGS_BASE_URL`, `EMBEDDINGS_MODEL`, `EMBEDDINGS_API_KEY` | A second, small model that finds texts by their meaning. Claude has none of its own. OpenAI's is `https://api.openai.com/v1` with `text-embedding-3-small` and your key. One on this server is enough too, and needs no graphics card: section 9. Without any, texts are found by their words only, and then the right article reached the assistant for 55 of 89 questions instead of 85 ([measured](../evals/results/retrieval-embeddinggemma-300m-q8.md)) |
 | `SHOP_NAME`, `TIME_ZONE`, `ANSWER_MINUTES` | The assistant introduces itself with this name and promises a person within these minutes in working hours. Odoo takes the time zone and the minutes from here too |
 | `SHOP_URL`, `PRODUCT_PAGE` | `https://shop.example.com` and `https://shop.example.com/products/{id}` |
 | `REVIEWS_URL` | Where customers leave reviews. A week after a parcel was collected n8n asks for one |
